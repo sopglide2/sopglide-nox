@@ -39,4 +39,11 @@ pública de Supabase va en la página; lo demás en secretos de Supabase.
   Tocar un sábado abre la noche con animación.
   Fondo "noche" (azul degradado) por defecto; también "cielo" y "hielo" (`?fondo=`).
   Usa datos de ejemplo (`src/data/ejemplo.js`).
-- Falta: usuarios y roles, Supabase, pantallas de cada parte, informe.
+- Hecho: Producto (sábado → Producto): se sube el PDF "USO TOTAL" del PayPos,
+  se lee con pdf.js (`src/lib/producto/leer.js`), cada nombre se junta con el
+  catálogo (`catalogo.js`, nombres del PayPos y del Excel) y se multiplica por
+  su precio (`calculo.js`). Precios: se cargan del Excel de la admin (hoja
+  "Detalle producto") o a mano. Sin almacén/stock (el dueño no lo necesita).
+  Precios y datos guardados en el equipo (localStorage) hasta tener Supabase.
+  Los precios reales NO van en el repositorio (ni en pruebas).
+- Falta: usuarios y roles, Supabase, Mesas, Ventas, Personal, Extras, informe.

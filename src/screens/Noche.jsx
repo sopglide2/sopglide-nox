@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { gsap, useGSAP, prefersReducedMotion } from '@/lib/gsap'
 import { cn } from '@/lib/cn'
 import { MESES } from '@/lib/fechas'
@@ -6,6 +6,9 @@ import { PARTES } from '@/data/partes'
 import { FONDOS } from '@/components/inicio/NocheCard'
 import CountUp from '@/components/ui/CountUp'
 import { PachaTexto } from '@/components/ui/Logo'
+import Producto from '@/screens/Producto'
+import { clave } from '@/lib/fechas'
+import { cargarProductoNoche } from '@/lib/producto/guardado'
 
 /**
  * Detalle de un sábado. Se abre "creciendo" desde su tarjeta del inicio
@@ -15,6 +18,8 @@ export default function Noche({ fecha, noche, fondo, el, onCerrar }) {
   const scope = useRef(null)
   const hero = useRef(null)
   const tl = useRef(null)
+  const [parte, setParte] = useState(null)
+  const [productoEnviado, setProductoEnviado] = useState(() => !!cargarProductoNoche(clave(fecha))?.enviado)
 
   useGSAP(() => {
     document.documentElement.style.overflow = 'hidden'
@@ -40,7 +45,8 @@ export default function Noche({ fecha, noche, fondo, el, onCerrar }) {
     tl.current.timeScale(1.6).reverse()
   }
 
-  const listas = noche.enviadas.length
+  const enviadas = productoEnviado && !noche.enviadas.includes('producto') ? [...noche.enviadas, 'producto'] : noche.enviadas
+  const listas = enviadas.length
 
   return (
     <div ref={scope} className="fixed inset-0 z-50 overflow-y-auto overscroll-contain" data-lenis-prevent>
@@ -76,19 +82,31 @@ export default function Noche({ fecha, noche, fondo, el, onCerrar }) {
 
       <div className="relative mx-auto -mt-8 grid max-w-[1240px] gap-3 px-4 pb-10 sm:grid-cols-2 md:-mt-10 md:grid-cols-5 md:px-8">
         {PARTES.map((p) => {
-          const lista = noche.enviadas.includes(p.id)
+          const lista = enviadas.includes(p.id)
+          const abre = p.id === 'producto'
           return (
-            <div key={p.id} data-parte className={cn('flex min-h-[132px] border border-line bg-white shadow-[0_18px_40px_-26px_rgb(7_16_28/0.35)] flex-col rounded-[24px] p-4', !lista && 'ring-2 ring-warn/60')}>
+            <button
+              key={p.id}
+              type="button"
+              data-parte
+              disabled={!abre}
+              onClick={() => abre && setParte(p.id)}
+              className={cn('flex min-h-[132px] flex-col rounded-[24px] border border-line bg-white p-4 text-left shadow-[0_18px_40px_-26px_rgb(7_16_28/0.35)]', !lista && 'ring-2 ring-warn/60', abre && 'transition-transform active:scale-[0.98]')}
+            >
               <div className="flex items-center justify-between">
                 <span className="text-[13px] font-extrabold tracking-[0.06em] text-ocean uppercase">{p.nombre}</span>
                 <span className={cn('grid h-6 w-6 place-items-center rounded-full text-[12px] font-black text-white', lista ? 'bg-abyss' : 'bg-warn')}>{lista ? '✓' : '!'}</span>
               </div>
               <p className="mt-auto text-[22px] font-black tracking-[-0.03em]">{noche.partes[p.id]}</p>
-              <p className="text-[13px] font-semibold text-mute">{lista ? 'Enviado' : 'Sin enviar'}</p>
-            </div>
+              <p className="text-[13px] font-semibold text-mute">{lista ? 'Enviado' : 'Sin enviar'}{abre && <span className="text-ocean"> · Abrir ›</span>}</p>
+            </button>
           )
         })}
       </div>
+
+      {parte === 'producto' && (
+        <Producto fecha={fecha} onCerrar={() => setParte(null)} onEnviado={() => setProductoEnviado(true)} />
+      )}
     </div>
   )
 }
