@@ -124,7 +124,7 @@ export default function Mesas({ fecha, onCerrar, onEnviado }) {
           {!mesas.length && (
             <div className="grid h-full min-h-[220px] place-items-center rounded-[24px] border border-dashed border-white/20 p-6 text-center text-white">
               <div>
-                <p className="text-[20px] font-black tracking-[-0.02em]">{voz.disponible ? 'Toca el micrófono y di' : 'Escribe o dicta con el teclado'}</p>
+                <p className="text-[20px] font-black tracking-[-0.02em]">Toca el micrófono y di</p>
                 <p className="mt-2 text-[16px] font-semibold text-sky-soft">“Pacha 2, 980, Pacha Sunset, José Benito”</p>
               </div>
             </div>
@@ -162,9 +162,9 @@ export default function Mesas({ fecha, onCerrar, onEnviado }) {
         </div>
 
         <div className="shrink-0 pt-1 pb-[max(14px,env(safe-area-inset-bottom))]">
-          {(voz.parcial || voz.error || aviso) && (
-            <p className={cn('mb-2 rounded-[14px] px-4 py-2.5 text-[15px] font-semibold', voz.parcial ? 'bg-white/10 text-white' : 'bg-warn/15 text-warn')}>
-              {voz.parcial || voz.error || aviso}
+          {(voz.escuchando || voz.error || aviso) && (
+            <p className={cn('mb-2 rounded-[14px] px-4 py-2.5 text-[15px] font-semibold', voz.escuchando ? 'bg-white/10 text-white' : 'bg-warn/15 text-warn')}>
+              {voz.escuchando ? (voz.parcial || <span className="text-sky-soft">Escuchando… habla ahora</span>) : voz.error || aviso}
             </p>
           )}
           <form onSubmit={enviarTexto} className="flex items-center gap-3">
@@ -177,9 +177,9 @@ export default function Mesas({ fecha, onCerrar, onEnviado }) {
             />
             {texto.trim() ? (
               <button type="submit" className="h-14 shrink-0 rounded-[18px] bg-sky px-5 text-[17px] font-black text-abyss">Añadir</button>
-            ) : voz.disponible ? (
+            ) : (
               <Microfono escuchando={voz.escuchando} onClick={voz.escuchando ? voz.parar : voz.empezar} />
-            ) : null}
+            )}
           </form>
         </div>
       </div>
