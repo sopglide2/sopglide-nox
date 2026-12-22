@@ -5,7 +5,7 @@ import { bs } from '@/lib/formato'
 import { MESES, sabadosDelMes, clave, diasHasta, moverMes } from '@/lib/fechas'
 import { NOCHES_EJEMPLO } from '@/data/ejemplo'
 import { PARTES } from '@/data/partes'
-import Logo from '@/components/ui/Logo'
+import Logo, { PachaTexto } from '@/components/ui/Logo'
 import NocheCard from '@/components/inicio/NocheCard'
 import Noche from '@/screens/Noche'
 
@@ -74,8 +74,10 @@ export default function Inicio() {
       <header data-hd className="flex items-center justify-between gap-3">
         <Logo />
         <div className="flex items-center gap-2">
-          <span className="hidden rounded-full bg-ink/5 px-3 py-1.5 text-[12px] font-bold text-mute sm:inline">Datos de ejemplo</span>
-          <span className="grid h-11 w-11 place-items-center rounded-full bg-abyss text-[15px] font-extrabold text-sky-soft">C</span>
+          <span className="hidden rounded-full bg-ink/5 px-3 py-1.5 text-[12px] font-bold text-mute md:inline">Datos de ejemplo</span>
+          <span className="grid h-11 place-items-center rounded-full bg-abyss px-4 shadow-[0_10px_24px_-14px_rgb(7_16_28/0.9)]">
+            <PachaTexto className="h-[22px]" />
+          </span>
         </div>
       </header>
 

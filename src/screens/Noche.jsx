@@ -5,6 +5,7 @@ import { MESES } from '@/lib/fechas'
 import { PARTES } from '@/data/partes'
 import { FONDOS } from '@/components/inicio/NocheCard'
 import CountUp from '@/components/ui/CountUp'
+import { PachaTexto } from '@/components/ui/Logo'
 
 /**
  * Detalle de un sábado. Se abre "creciendo" desde su tarjeta del inicio
@@ -50,7 +51,10 @@ export default function Noche({ fecha, noche, fondo, el, onCerrar }) {
         style={{ background: FONDOS[fondo] }}
       >
         <div className="mx-auto max-w-[1240px] px-4 pt-[max(18px,env(safe-area-inset-top))] pb-16 md:px-8 md:pb-20">
-          <button data-t type="button" onClick={cerrar} className="h-11 text-[16px] font-bold text-white/90 capitalize">‹ {MESES[fecha.getMonth()]}</button>
+          <div className="flex items-center justify-between">
+            <button data-t type="button" onClick={cerrar} className="h-11 text-[16px] font-bold text-white/90 capitalize">‹ {MESES[fecha.getMonth()]}</button>
+            <PachaTexto className="h-7 opacity-90 md:h-9" />
+          </div>
           <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
             <h2 data-t className="text-[44px] leading-[0.9] font-black tracking-[-0.05em] md:text-[72px]">
               <small className="mb-2 block text-[14px] font-extrabold tracking-[0.12em] opacity-85 md:text-[16px]">SÁBADO</small>
