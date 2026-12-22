@@ -1,0 +1,39 @@
+# Sopglide Nox — guía del proyecto
+
+Cierre de cada sábado de Pacha Sunset. Cada persona entra con su usuario y
+manda su parte (Mesas, Ventas, Personal, Extras, Producto). La admin ve en el
+calendario qué sábados están completos (✓) y cuáles esperan algo, abre la
+noche y descarga el informe (como el Excel "PACHA 12 DE SEPTIEMBRE", ya
+corregido: mezcladores bien calculados y 50% de Pachamama a MAMA).
+
+## Reglas en cada cambio
+
+1. **Animaciones: siempre GSAP**, importado solo desde `@/lib/gsap`. En
+   componentes usa `useGSAP` con `scope`, nunca `useEffect` para animar.
+2. **Scroll: Lenis**, montado una vez en `src/providers/SmoothScroll.jsx`.
+   Capas con scroll propio llevan `data-lenis-prevent`.
+3. **Estilo**: claro, degradados celestes con toques de noche (`bg-abyss`).
+   Nada de violeta ni morado. Tokens en `src/index.css`; clases con `cn()`.
+   Componentes en `src/components/ui/` con pocas piezas y un solo movimiento.
+4. **`prefers-reduced-motion`**: toda animación revisa `prefersReducedMotion()`.
+5. **Celular primero**: botones de 44px mínimo, nada que ensanche 360px,
+   números con `tabular`.
+6. **Textos en español (Bolivia)**, cortos. Montos `Bs. 1.300` (`bs()` de `@/lib/formato`).
+
+## Seguridad (repositorio público)
+
+Nunca subas claves, números de cuenta ni datos de clientes. Solo la clave
+pública de Supabase va en la página; lo demás en secretos de Supabase.
+
+## Comandos
+
+- `npm install`, `npm run dev`, `npm run build`, `npm test` (`tests/`).
+- Publicación: al unir a `main`, `.github/workflows/publicar.yml` prueba,
+  compila y publica en https://sopglide2.github.io/sopglide-nox/
+  (`base: '/sopglide-nox/'`).
+
+## Estado
+
+- Hecho: inicio (sábados del mes como tarjetas, abrir una noche con animación).
+  Usa datos de ejemplo (`src/data/ejemplo.js`).
+- Falta: usuarios y roles, Supabase, pantallas de cada parte, informe.

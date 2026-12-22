@@ -1,0 +1,90 @@
+import { useRef } from 'react'
+import { gsap, useGSAP, prefersReducedMotion } from '@/lib/gsap'
+import { cn } from '@/lib/cn'
+import { MESES } from '@/lib/fechas'
+import { PARTES } from '@/data/partes'
+import { FONDOS } from '@/components/inicio/NocheCard'
+import CountUp from '@/components/ui/CountUp'
+
+/**
+ * Detalle de un sábado. Se abre "creciendo" desde su tarjeta del inicio
+ * (la misma hoja se estira hasta ser la cabecera) y vuelve igual al cerrar.
+ */
+export default function Noche({ fecha, noche, fondo, el, onCerrar }) {
+  const scope = useRef(null)
+  const hero = useRef(null)
+  const tl = useRef(null)
+
+  useGSAP(() => {
+    document.documentElement.style.overflow = 'hidden'
+    if (prefersReducedMotion() || !el) return
+    const r = el.getBoundingClientRect()
+    const h = hero.current.getBoundingClientRect()
+    tl.current = gsap.timeline()
+      .set(el, { opacity: 0 })
+      .from(hero.current, {
+        x: r.left - h.left, y: r.top - h.top, width: r.width, height: r.height,
+        borderRadius: 32, duration: 0.85, ease: 'expo.inOut',
+      })
+      .from('[data-fondo]', { opacity: 0, duration: 0.5 }, 0)
+      .from('[data-t]', { y: 28, opacity: 0, duration: 0.7, stagger: 0.06, ease: 'expo.out' }, 0.55)
+      .from('[data-parte]', { y: 30, opacity: 0, duration: 0.7, stagger: 0.06, ease: 'expo.out' }, 0.7)
+    return () => { document.documentElement.style.overflow = '' }
+  }, { scope })
+
+  const cerrar = () => {
+    document.documentElement.style.overflow = ''
+    if (!tl.current) { onCerrar(); return }
+    tl.current.eventCallback('onReverseComplete', () => { gsap.set(el, { opacity: 1 }); onCerrar() })
+    tl.current.timeScale(1.6).reverse()
+  }
+
+  const listas = noche.enviadas.length
+
+  return (
+    <div ref={scope} className="fixed inset-0 z-50 overflow-y-auto overscroll-contain" data-lenis-prevent>
+      <div data-fondo className="absolute inset-0 bg-paper" />
+      <div
+        ref={hero}
+        className="grano relative overflow-hidden text-white"
+        style={{ background: FONDOS[fondo] }}
+      >
+        <div className="mx-auto max-w-[1240px] px-4 pt-[max(18px,env(safe-area-inset-top))] pb-16 md:px-8 md:pb-20">
+          <button data-t type="button" onClick={cerrar} className="h-11 text-[16px] font-bold text-white/90 capitalize">‹ {MESES[fecha.getMonth()]}</button>
+          <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
+            <h2 data-t className="text-[44px] leading-[0.9] font-black tracking-[-0.05em] md:text-[72px]">
+              <small className="mb-2 block text-[14px] font-extrabold tracking-[0.12em] opacity-85 md:text-[16px]">SÁBADO</small>
+              {fecha.getDate()} de {MESES[fecha.getMonth()]}
+            </h2>
+            <div data-t className="flex gap-2.5">
+              <div className="rounded-[20px] border border-white/25 bg-white/15 px-4 py-3 backdrop-blur-md">
+                <p className="text-[12px] font-bold opacity-85">{noche.cerrada ? 'Resultado' : 'Entró'}</p>
+                <CountUp value={noche.cerrada ? noche.resultado : noche.entro} prefix="Bs. " delay={0.6} className="block text-[22px] font-black tracking-[-0.03em] md:text-[26px]" />
+              </div>
+              <div className="rounded-[20px] border border-white/25 bg-white/15 px-4 py-3 backdrop-blur-md">
+                <p className="text-[12px] font-bold opacity-85">Partes</p>
+                <p className="text-[22px] font-black tracking-[-0.03em] md:text-[26px]">{listas} de 5</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="relative mx-auto -mt-8 grid max-w-[1240px] gap-3 px-4 pb-10 sm:grid-cols-2 md:-mt-10 md:grid-cols-5 md:px-8">
+        {PARTES.map((p) => {
+          const lista = noche.enviadas.includes(p.id)
+          return (
+            <div key={p.id} data-parte className={cn('flex min-h-[132px] border border-line bg-white shadow-[0_18px_40px_-26px_rgb(7_16_28/0.35)] flex-col rounded-[24px] p-4', !lista && 'ring-2 ring-warn/60')}>
+              <div className="flex items-center justify-between">
+                <span className="text-[13px] font-extrabold tracking-[0.06em] text-ocean uppercase">{p.nombre}</span>
+                <span className={cn('grid h-6 w-6 place-items-center rounded-full text-[12px] font-black text-white', lista ? 'bg-abyss' : 'bg-warn')}>{lista ? '✓' : '!'}</span>
+              </div>
+              <p className="mt-auto text-[22px] font-black tracking-[-0.03em]">{noche.partes[p.id]}</p>
+              <p className="text-[13px] font-semibold text-mute">{lista ? 'Enviado' : 'Sin enviar'}</p>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
