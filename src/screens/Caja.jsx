@@ -46,6 +46,13 @@ export default function Caja({ fecha, onCerrar, onEnviado }) {
     gsap.fromTo('[data-total]', { scale: 1.04 }, { scale: 1, duration: 0.5, ease: 'expo.out' })
   }, { scope, dependencies: [r.total] })
 
+  // Si el iPad igual desplaza la página al enfocar, la devolvemos a su lugar
+  const quieta = () => {
+    if (!window.matchMedia('(min-width: 768px)').matches) return
+    const volver = () => { window.scrollTo(0, 0); scope.current?.scrollTo(0, 0) }
+    requestAnimationFrame(volver); setTimeout(volver, 120); setTimeout(volver, 350)
+  }
+
   const poner = (id, v) => {
     const sig = { ...montos, [id]: v.replace(/[^\d]/g, '') }
     setMontos(sig); setEnviado(false)
@@ -83,6 +90,13 @@ export default function Caja({ fecha, onCerrar, onEnviado }) {
             const act = activo === c.id
             return (
               <label key={c.id} data-tile
+                onPointerDown={(e) => {
+                  // El iPad mueve la pantalla al enfocar las tarjetas de abajo: enfocamos sin mover
+                  const input = e.currentTarget.querySelector('input')
+                  if (document.activeElement === input) return
+                  e.preventDefault()
+                  input.focus({ preventScroll: true })
+                }}
                 className={cn('flex min-h-[124px] cursor-text flex-col rounded-[28px] p-4 transition-[box-shadow,background] duration-300 md:min-h-0 md:rounded-[32px] md:p-5',
                   act ? 'bg-[#cfe8f7] ' + HUNDIDO : VIDRIO, LUGAR[c.id])}>
                 <span className="flex items-baseline justify-between">
@@ -96,7 +110,7 @@ export default function Caja({ fecha, onCerrar, onEnviado }) {
                     aria-label={c.nombre}
                     placeholder="0"
                     value={act ? v : Number(v) > 0 ? miles(Number(v)) : ''}
-                    onFocus={() => setActivo(c.id)}
+                    onFocus={() => { setActivo(c.id); quieta() }}
                     onBlur={() => setActivo(null)}
                     onChange={(e) => poner(c.id, e.target.value)}
                     className={cn('w-full min-w-0 bg-transparent leading-none font-black tracking-[-0.06em] outline-none placeholder:text-ink/15 tabular', TAM[c.id] ?? TAM_CHICA, act ? 'text-ocean' : 'text-ink')}
