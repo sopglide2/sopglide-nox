@@ -5,7 +5,7 @@ import { bs } from '@/lib/formato'
 import { MESES, sabadosDelMes, clave, diasHasta, moverMes } from '@/lib/fechas'
 import { NOCHES_EJEMPLO } from '@/data/ejemplo'
 import { PARTES } from '@/data/partes'
-import Logo, { PachaTexto } from '@/components/ui/Logo'
+import PachaLogo, { SopglideNox } from '@/components/ui/Logo'
 import NocheCard from '@/components/inicio/NocheCard'
 import Noche from '@/screens/Noche'
 
@@ -70,24 +70,20 @@ export default function Inicio() {
   const irA = (paso) => setVista((v) => (paso === 0 ? { anio: hoy.getFullYear(), mes: hoy.getMonth() } : moverMes(v, paso)))
 
   return (
-    <div ref={scope} className="mx-auto max-w-[1240px] px-4 pt-[max(16px,env(safe-area-inset-top))] pb-10 md:px-8 md:pt-6">
-      <header data-hd className="flex items-center justify-between gap-3">
-        <Logo />
-        <div className="flex items-center gap-2">
-          <span className="hidden rounded-full bg-ink/5 px-3 py-1.5 text-[12px] font-bold text-mute md:inline">Datos de ejemplo</span>
-          <span className="grid h-11 place-items-center rounded-full bg-abyss px-4 shadow-[0_10px_24px_-14px_rgb(7_16_28/0.9)]">
-            <PachaTexto className="h-[22px]" />
-          </span>
-        </div>
+    <div ref={scope} className="relative mx-auto max-w-[1240px] px-4 pt-[max(16px,env(safe-area-inset-top))] pb-10 md:px-8 md:pt-6">
+      <div aria-hidden className="fondo-banda" />
+      <header data-hd className="relative flex items-center justify-between gap-3">
+        <PachaLogo />
+        <SopglideNox />
       </header>
 
-      <div className="mt-7 flex flex-wrap items-end justify-between gap-4 md:mt-9">
+      <div className="relative mt-7 flex flex-wrap items-end justify-between gap-4 md:mt-9">
         <div data-hd className="min-w-0">
-          <h1 className="text-[44px] leading-[0.95] font-black tracking-[-0.05em] capitalize md:text-[68px]">
+          <h1 className="text-[44px] leading-[0.95] font-black tracking-[-0.05em] text-white capitalize md:text-[68px]">
             {MESES[vista.mes]}{' '}
-            <span className="bg-[linear-gradient(90deg,#0369a1,#38bdf8_60%,#7dd3fc)] bg-clip-text text-transparent">{vista.anio}</span>
+            <span className="anio">{vista.anio}</span>
           </h1>
-          <p className="mt-2 text-[15px] font-semibold text-mute">Toca un sábado</p>
+          <p className="mt-2 text-[15px] font-semibold text-white/75">Toca un sábado · datos de ejemplo</p>
         </div>
         <div data-hd className="flex gap-2">
           <BotonNav label="Mes anterior" onClick={() => irA(-1)}>‹</BotonNav>
@@ -97,7 +93,7 @@ export default function Inicio() {
       </div>
 
       <div
-        className="mt-6 grid grid-cols-2 gap-3 md:mt-8 md:grid-cols-[repeat(var(--n),minmax(0,1fr))] md:gap-[18px]"
+        className="relative mt-6 grid grid-cols-2 gap-3 md:mt-8 md:grid-cols-[repeat(var(--n),minmax(0,1fr))] md:gap-[18px]"
         style={{ '--n': sabados.length }}
       >
         {sabados.map((s) => (
@@ -109,7 +105,7 @@ export default function Inicio() {
         ))}
       </div>
 
-      <div className="mt-3 grid gap-3 md:mt-[18px] md:grid-cols-[1.3fr_1fr_1fr] md:gap-[18px]">
+      <div className="relative mt-3 grid gap-3 md:mt-[18px] md:grid-cols-[1.3fr_1fr_1fr] md:gap-[18px]">
         <div data-mini className="vidrio rounded-[24px] px-5 py-4">
           <p className="text-[12px] font-bold tracking-[0.06em] text-mute uppercase">Falta enviar</p>
           <p className="mt-1 truncate text-[24px] font-black tracking-[-0.03em]">
@@ -120,7 +116,7 @@ export default function Inicio() {
               : <span className="text-ok">Todo al día</span>}
           </p>
         </div>
-        <div data-mini className="rounded-[24px] bg-abyss px-5 py-4 text-white shadow-[0_18px_40px_-24px_rgb(7_16_28/0.8)]">
+        <div data-mini className="rounded-[24px] bg-abyss px-5 py-4 text-white ring-1 ring-white/10 shadow-[0_18px_40px_-24px_rgb(7_16_28/0.8)]">
           <p className="text-[12px] font-bold tracking-[0.06em] text-sky-soft/70 uppercase">Mes hasta hoy</p>
           <p className="mt-1 text-[24px] font-black tracking-[-0.03em] tabular">{bs(resumen.total)}</p>
         </div>

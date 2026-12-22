@@ -59,7 +59,7 @@ const NocheCard = forwardRef(function NocheCard({ fecha, tipo, fondo, noche, dia
         'grano relative flex h-[232px] min-w-0 flex-col overflow-hidden rounded-[26px] p-4 text-left will-change-transform md:h-[clamp(320px,52vh,500px)] md:rounded-[32px] md:p-5',
         clara
           ? 'vidrio text-ink'
-          : 'text-white shadow-[0_30px_60px_-30px_rgb(3_60_110/0.75),inset_0_1px_0_rgb(255_255_255/0.3)]',
+          : 'text-white ring-1 ring-white/10 shadow-[0_30px_60px_-30px_rgb(3_60_110/0.75),inset_0_1px_0_rgb(255_255_255/0.3)]',
         tipo === 'vacia' && 'opacity-60',
       )}
       style={clara ? undefined : { background: FONDOS[fondo] }}
