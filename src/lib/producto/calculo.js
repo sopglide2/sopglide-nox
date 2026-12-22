@@ -9,7 +9,7 @@ const redondear = (n) => Math.round(n * 100) / 100
  * Cada fila = cantidad × precio. Sin precio no se inventa: queda marcada.
  */
 export function calcularProducto(usos, precios = {}, extras = []) {
-  const filas = usos.map(({ nombre, cantidad }) => {
+  const filas = usos.filter(({ nombre }) => !buscar(nombre)?.aparte).map(({ nombre, cantidad }) => {
     const p = buscar(nombre)
     const nombreFinal = p?.nombre ?? nombre
     const precio = precios[nombreFinal]

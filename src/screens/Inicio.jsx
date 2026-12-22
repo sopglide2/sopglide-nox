@@ -43,7 +43,7 @@ export default function Inicio() {
     const cerradas = delMes.filter((s) => s.tipo === 'cerrada')
     const pendiente = sabados.find((s) => s.tipo === 'pendiente')
     const faltan = pendiente
-      ? PARTES.filter((p) => !pendiente.noche.enviadas.includes(p.id)).map((p) => ({ parte: p.nombre, quien: pendiente.noche.partes[p.id] }))
+      ? PARTES.filter((p) => !pendiente.noche.enviadas.includes(p.id)).map((p) => ({ parte: p.nombre }))
       : []
     return {
       total: cerradas.reduce((a, s) => a + s.noche.resultado, 0),
@@ -124,9 +124,7 @@ export default function Inicio() {
           <p className="text-[10px] font-bold tracking-[0.06em] text-mute uppercase md:text-[12px]">Falta<span className="hidden md:inline"> enviar</span></p>
           <p className="mt-0.5 truncate text-[14px] font-black tracking-[-0.02em] md:mt-1 md:text-[24px] md:tracking-[-0.03em]">
             {resumen.faltan.length
-              ? resumen.faltan.map((f) => (
-                  <span key={f.parte}><span className="hidden md:inline">{f.quien} · </span><span className="text-ocean">{f.parte}</span></span>
-                ))
+              ? <span className="text-ocean">{resumen.faltan.map((f) => f.parte).join(', ')}</span>
               : <span className="text-ok">Todo al día</span>}
           </p>
         </div>

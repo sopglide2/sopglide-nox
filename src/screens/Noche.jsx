@@ -97,7 +97,7 @@ export default function Noche({ fecha, noche, fondo, el, onCerrar }) {
                 <span className="text-[13px] font-extrabold tracking-[0.06em] text-ocean uppercase">{p.nombre}</span>
                 <span className={cn('grid h-6 w-6 place-items-center rounded-full text-[12px] font-black text-white', lista ? 'bg-abyss' : 'bg-warn')}>{lista ? '✓' : '!'}</span>
               </div>
-              <p className="mt-auto text-[22px] font-black tracking-[-0.03em]">{noche.partes[p.id]}</p>
+              <p className="mt-auto text-[20px] leading-tight font-black tracking-[-0.03em]">{p.detalle}</p>
               <p className="text-[13px] font-semibold text-mute">{lista ? 'Enviado' : 'Sin enviar'}{abre && <span className="text-ocean"> · Abrir ›</span>}</p>
             </button>
           )

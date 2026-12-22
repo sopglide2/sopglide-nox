@@ -41,9 +41,16 @@ test('mezcladores: siempre cantidad × precio (el Excel tenía 16 y 22 a mano)',
 })
 
 test('sin precio no se inventa: queda marcado y no suma', () => {
-  const r = calcularProducto([{ nombre: 'Camel 2 click Grande', cantidad: 22 }, { nombre: 'Fernet Branca', cantidad: 2 }], P)
-  assert.deepEqual(r.faltanPrecio, ['Camel 2 click Grande'])
+  const r = calcularProducto([{ nombre: 'Agua de 3l', cantidad: 2 }, { nombre: 'Fernet Branca', cantidad: 2 }], P)
+  assert.deepEqual(r.faltanPrecio, ['Agua de 3l'])
   assert.equal(r.total, 100)
+})
+
+test('Camel no se cobra por unidad: va en Pago Camel', () => {
+  const r = calcularProducto([{ nombre: 'Camel 2 click Grande', cantidad: 22 }, { nombre: 'Fernet Branca', cantidad: 1 }], P, [{ nombre: 'Pago Camel', monto: 997.05 }])
+  assert.deepEqual(r.filas.map((f) => f.nombre), ['Fernet Branca'])
+  assert.deepEqual(r.faltanPrecio, [])
+  assert.equal(r.total, 1047.05)
 })
 
 test('extras (hielo, Camel) se suman aparte', () => {

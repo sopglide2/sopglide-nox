@@ -6,6 +6,8 @@ export const CATEGORIAS = ['Fernet', 'Ron', 'Gyn', 'Tequila', 'Vodka', 'Jager', 
   'Cervezas', 'Aguas', 'Mambo', 'Mezcladores', 'Camel', 'Otros']
 
 const C = (categoria, nombre, ...otros) => ({ categoria, nombre, otros })
+// Los Camel no se cobran por unidad: van todos juntos en "Pago Camel" (como en el Excel).
+const aparte = (p) => ({ ...p, aparte: true })
 
 export const CATALOGO = [
   C('Fernet', 'Fernet Branca'), C('Fernet', 'Fernet Buhero'),
@@ -35,8 +37,8 @@ export const CATALOGO = [
   C('Mezcladores', 'Ginger 900 ml', 'Ginger 990 ml'), C('Mezcladores', 'Ginger 1.5L', 'Ginger 1.5 litros'),
   C('Mezcladores', 'COCACOLA 300ML', 'Coca Cola 300 ml'), C('Mezcladores', 'FANTA 300ML', 'Fanta 300 ml'),
   C('Mezcladores', 'FANTA MORADA'), C('Mezcladores', 'Sprite 300 ml'), C('Mezcladores', 'Sante'), C('Mezcladores', 'Pura Vida'),
-  C('Camel', 'Camel 2 click Grande'), C('Camel', 'Camel 1 click Grande'), C('Camel', 'Camel 2 click Pequeño'),
-  C('Camel', 'Camel 1 click Pequeño'),
+  aparte(C('Camel', 'Camel 2 click Grande')), aparte(C('Camel', 'Camel 1 click Grande')), aparte(C('Camel', 'Camel 2 click Pequeño')),
+  aparte(C('Camel', 'Camel 1 click Pequeño')),
   C('Otros', '37 lenguas'), C('Otros', 'APEROL SPRITZ'), C('Otros', 'Flamboyant'), C('Otros', 'Blue Curacao'),
   C('Otros', 'Granadina'), C('Otros', 'Cocalero'), C('Otros', 'Limoncello'), C('Otros', 'Arancello'), C('Otros', 'Tundiqui'),
 ]

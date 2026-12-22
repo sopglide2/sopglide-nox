@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { gsap, useGSAP, prefersReducedMotion } from '@/lib/gsap'
 import { CATALOGO, CATEGORIAS } from '@/lib/producto/catalogo'
-import { preciosDesdeFilas } from '@/lib/producto/calculo'
+import { preciosDesdeExcel } from '@/lib/producto/excel'
 
 /** Lista de precios de cada producto. Se puede cargar desde el Excel de la admin. */
 export default function Precios({ precios, onCambiar, onCerrar, resaltar = [] }) {
@@ -19,17 +19,12 @@ export default function Precios({ precios, onCambiar, onCerrar, resaltar = [] })
     if (!archivo) return
     setAviso('Leyendo…')
     try {
-      const { default: leerExcel } = await import('read-excel-file/browser')
-      // Devuelve todas las hojas: [{ sheet, data }]. Buscamos "Detalle producto".
-      const hojas = await leerExcel(archivo)
-      const hoja = hojas.find?.((h) => /detalle\s+producto/i.test(h.sheet))?.data
-      if (!hoja) { setAviso('No encontré la hoja "Detalle producto"'); return }
-      const { precios: nuevos } = preciosDesdeFilas(hoja)
+      const nuevos = await preciosDesdeExcel(archivo)
       const n = Object.keys(nuevos).length
       onCambiar({ ...precios, ...nuevos })
       setAviso(n ? `${n} precios cargados` : 'No encontré precios')
-    } catch {
-      setAviso('No pude leer el Excel')
+    } catch (e) {
+      setAviso(e.message?.startsWith('No encontré') ? e.message : 'No pude leer el Excel')
     }
   }
 
