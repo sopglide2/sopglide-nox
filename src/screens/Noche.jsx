@@ -44,7 +44,7 @@ export default function Noche({ fecha, noche, fondo, el, onCerrar }) {
 
   return (
     <div ref={scope} className="fixed inset-0 z-50 overflow-y-auto overscroll-contain" data-lenis-prevent>
-      <div data-fondo className="absolute inset-0 bg-paper" />
+      <div data-fondo className="fixed inset-0 bg-[linear-gradient(165deg,#12406a,#0b2c4c_40%,#08192d_75%,#061221)]" />
       <div
         ref={hero}
         className="grano relative overflow-hidden text-white"

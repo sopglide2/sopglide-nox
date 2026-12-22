@@ -34,7 +34,9 @@ pública de Supabase va en la página; lo demás en secretos de Supabase.
 
 ## Estado
 
-- Hecho: inicio (sábados del mes como tarjetas, abrir una noche con animación).
+- Hecho: inicio en una sola pantalla sin scroll: logo Pacha, carrusel de sábados
+  (2 meses atrás y 2 adelante, centrado en el que falta cerrar) y resumen abajo.
+  Tocar un sábado abre la noche con animación.
   Fondo "noche" (azul degradado) por defecto; también "cielo" y "hielo" (`?fondo=`).
   Usa datos de ejemplo (`src/data/ejemplo.js`).
 - Falta: usuarios y roles, Supabase, pantallas de cada parte, informe.

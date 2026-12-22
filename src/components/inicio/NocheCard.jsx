@@ -2,6 +2,7 @@ import { forwardRef } from 'react'
 import { cn } from '@/lib/cn'
 import { bs } from '@/lib/formato'
 import { PARTES } from '@/data/partes'
+import { MESES_CORTOS } from '@/lib/fechas'
 
 // Degradados de cada tipo de noche: celeste brillante para la que falta
 // cerrar, noche profunda con brillo celeste para las cerradas.
@@ -56,7 +57,7 @@ const NocheCard = forwardRef(function NocheCard({ fecha, tipo, fondo, noche, dia
       onClick={(e) => onAbrir?.(e.currentTarget)}
       data-card
       className={cn(
-        'grano relative flex h-[232px] min-w-0 flex-col overflow-hidden rounded-[26px] p-4 text-left will-change-transform md:h-[clamp(320px,52vh,500px)] md:rounded-[32px] md:p-5',
+        'grano relative flex h-full w-full min-w-0 flex-col overflow-hidden rounded-[26px] p-4 text-left md:rounded-[32px] md:p-5',
         clara
           ? 'vidrio text-ink'
           : 'text-white ring-1 ring-white/10 shadow-[0_30px_60px_-30px_rgb(3_60_110/0.75),inset_0_1px_0_rgb(255_255_255/0.3)]',
@@ -65,7 +66,7 @@ const NocheCard = forwardRef(function NocheCard({ fecha, tipo, fondo, noche, dia
       style={clara ? undefined : { background: FONDOS[fondo] }}
     >
       <div className="relative flex items-center justify-between gap-2">
-        <span className="text-[13px] font-extrabold tracking-[0.1em] md:text-[15px]">SÁB</span>
+        <span className="text-[13px] font-extrabold tracking-[0.1em] md:text-[15px]">SÁB · {MESES_CORTOS[fecha.getMonth()]}</span>
         <span
           className={cn(
             'truncate rounded-full px-2.5 py-1 text-[11px] font-bold md:text-[12px]',
@@ -76,7 +77,7 @@ const NocheCard = forwardRef(function NocheCard({ fecha, tipo, fondo, noche, dia
           {etiqueta}
         </span>
       </div>
-      <div data-num className="relative mt-auto -ml-1 text-[88px] leading-[0.9] font-black tracking-[-0.07em] tabular md:text-[clamp(96px,11vw,150px)]">
+      <div data-num className="relative mt-auto -ml-1 text-[clamp(72px,15vh,160px)] leading-[0.9] font-black tracking-[-0.07em] tabular">
         {fecha.getDate()}
       </div>
       <div className="relative mt-1.5 truncate text-[17px] font-extrabold tracking-[-0.02em] tabular md:text-[24px]">{linea}</div>

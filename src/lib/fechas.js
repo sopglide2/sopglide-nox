@@ -32,3 +32,15 @@ export function moverMes({ anio, mes }, paso) {
   const d = new Date(anio, mes + paso, 1)
   return { anio: d.getFullYear(), mes: d.getMonth() }
 }
+
+export const MESES_CORTOS = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC']
+
+/** Sábados desde `antes` meses atrás hasta `despues` meses adelante del mes de `hoy`. */
+export function sabadosAlrededor(hoy, antes = 2, despues = 2) {
+  const out = []
+  for (let k = -antes; k <= despues; k++) {
+    const { anio, mes } = moverMes({ anio: hoy.getFullYear(), mes: hoy.getMonth() }, k)
+    out.push(...sabadosDelMes(anio, mes))
+  }
+  return out
+}

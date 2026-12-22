@@ -24,3 +24,13 @@ test('mover mes cruza el año', () => {
   assert.deepEqual(moverMes({ anio: 2026, mes: 11 }, 1), { anio: 2027, mes: 0 })
   assert.deepEqual(moverMes({ anio: 2027, mes: 0 }, -1), { anio: 2026, mes: 11 })
 })
+
+import { sabadosAlrededor } from '../src/lib/fechas.js'
+
+test('sábados alrededor de hoy, en orden y sin repetir', () => {
+  const lista = sabadosAlrededor(new Date(2026, 11, 22), 1, 1).map(clave)
+  assert.equal(lista[0], '2026-11-07')
+  assert.equal(lista.at(-1), '2027-01-30')
+  assert.equal(lista.length, 4 + 4 + 5)
+  assert.deepEqual([...lista].sort(), lista)
+})
