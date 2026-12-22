@@ -1,12 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { leerDictado, numerosEnPalabras, faltan } from '../src/lib/mesas/voz.js'
+import { leerDictado, numerosEnPalabras, faltan, responderPaso, siguientePaso } from '../src/lib/mesas/voz.js'
 import { calcularMesas, ordenar } from '../src/lib/mesas/calculo.js'
 
 // Nombres inventados: los clientes reales no van en el repositorio.
 test('lee el dictado del ejemplo', () => {
   const [m] = leerDictado('Pacha 2 980. Cuenta de Pacha Sunset nombre de José Benito')
-  assert.deepEqual(m, { area: 'pacha', numero: 2, monto: 980, cuenta: 'ps', cliente: 'José Benito', pm: false })
+  assert.deepEqual(m, { area: 'pacha', numero: 2, monto: 980, cuenta: 'ps', combo: 'cumple', cliente: 'José Benito', pm: false })
 })
 
 test('números dichos con palabras', () => {
@@ -56,4 +56,25 @@ test('cuadre: por cuenta y 50% de Pachamama', () => {
 test('ordena como el Excel', () => {
   const o = ordenar([{ area: 'lounge', numero: 1 }, { area: 'pacha', numero: 9 }, { area: 'pacha', numero: 2 }])
   assert.deepEqual(o.map((m) => m.area + m.numero), ['pacha2', 'pacha9', 'lounge1'])
+})
+
+test('paso a paso: mesa, monto, cuenta, combo y nombre', () => {
+  let m = { area: null, numero: null, monto: null, cuenta: null, combo: null, cliente: '', pm: false }
+  const orden = []
+  for (const [paso, dicho] of [['mesa', 'Pacha dos'], ['monto', 'mil doscientos'], ['cuenta', 'pacha'], ['combo', 'pacha mama'], ['cliente', 'a nombre de José Benito']]) {
+    const r = responderPaso(paso, dicho, m)
+    assert.equal(r.entendido, true, paso)
+    m = r.mesa
+    orden.push(siguientePaso(m))
+  }
+  assert.deepEqual(orden, ['monto', 'cuenta', 'combo', 'cliente', null])
+  assert.deepEqual(m, { area: 'pacha', numero: 2, monto: 1200, cuenta: 'ps', combo: 'pm', cliente: 'José Benito', pm: true })
+})
+
+test('paso a paso: si no entiende lo dice, y aprovecha lo dicho de más', () => {
+  const vacia = { area: null, numero: null, monto: null, cuenta: null, combo: null, cliente: '', pm: false }
+  assert.equal(responderPaso('mesa', 'hola', vacia).entendido, false)
+  assert.equal(responderPaso('combo', 'no sé', vacia).entendido, false)
+  const r = responderPaso('mesa', 'lounge 5 980 parthium', vacia)
+  assert.equal(siguientePaso(r.mesa), 'combo')
 })

@@ -54,4 +54,8 @@ pública de Supabase va en la página; lo demás en secretos de Supabase.
   número, monto (también en palabras), cuenta, cliente y Pachamama (1300 o dicho).
   Si falta algo se abre la hoja para corregir. `calculo.js` suma por área y cuenta y
   el 50% de Pachamama (en Sunset pasa a MAMA; en otra cuenta vuelve a Sunset).
+  Paso a paso (lo pidió el dueño): al tocar el micrófono Nox pregunta en voz alta y en
+  pantalla mesa → monto → cuenta → combo → nombre (`PASOS`/`responderPaso` en voz.js,
+  `hablar.js`), escucha cada respuesta y sigue con la próxima mesa hasta "Terminar".
+  Combos = los de Jarvis (`COMBOS` en catalogo.js).
 - Falta: usuarios y roles, Supabase, Ventas, Personal, Extras, informe.

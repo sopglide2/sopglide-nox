@@ -3,13 +3,17 @@ import { gsap, useGSAP, prefersReducedMotion } from '@/lib/gsap'
 import { cn } from '@/lib/cn'
 import { bs } from '@/lib/formato'
 import { clave as claveFecha, MESES } from '@/lib/fechas'
-import { AREAS, CUENTAS, cuenta as cuentaDe, nombreMesa } from '@/lib/mesas/catalogo'
-import { leerDictado, faltan } from '@/lib/mesas/voz'
+import { AREAS, CUENTAS, cuenta as cuentaDe, combo as comboDe, nombreMesa } from '@/lib/mesas/catalogo'
+import { leerDictado, faltan, PASOS, responderPaso, siguientePaso } from '@/lib/mesas/voz'
+import { hablar, callar } from '@/lib/mesas/hablar'
 import { calcularMesas, ordenar } from '@/lib/mesas/calculo'
 import { cargarMesas, guardarMesas } from '@/lib/mesas/guardado'
 import { useDictado } from '@/lib/mesas/useDictado'
 import Microfono from '@/components/mesas/Microfono'
 import EditarMesa from '@/components/mesas/EditarMesa'
+
+const VACIA = { area: null, numero: null, monto: null, cuenta: null, combo: null, cliente: '', pm: false }
+const pasoDe = (id) => PASOS.find((p) => p.id === id)
 
 let semilla = 0
 const nuevoId = () => `${Date.now().toString(36)}${(semilla++).toString(36)}`
@@ -49,7 +53,56 @@ export default function Mesas({ fecha, onCerrar, onEnviado }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [llave])
 
-  const voz = useDictado(agregar)
+  // Paso a paso: Nox pregunta (en voz y en pantalla) y escucha una respuesta por vez.
+  const [guia, setGuia] = useState(null) // { paso, mesa, otraVez }
+  const guiaRef = useRef(null)
+  const vozRef = useRef(null)
+  const ponerGuia = (g) => { guiaRef.current = g; setGuia(g) }
+
+  const preguntar = (g, antes = '') => {
+    ponerGuia(g)
+    const q = pasoDe(g.paso).pregunta
+    hablar(`${antes}${q}`, () => { if (guiaRef.current === g) vozRef.current?.empezar() })
+  }
+
+  const empezarGuia = () => preguntar({ paso: 'mesa', mesa: { ...VACIA }, otraVez: 0 })
+
+  const terminarGuia = () => {
+    callar(); vozRef.current?.parar()
+    const g = guiaRef.current
+    ponerGuia(null)
+    if (g?.mesa.area || g?.mesa.monto) {
+      const m = { ...g.mesa, id: nuevoId() }
+      cambiarMesas((prev) => [...prev, m]); setNuevas([m.id])
+      if (faltan(m).length) setEditar(m)
+    }
+  }
+
+  const responder = (texto) => {
+    const g = guiaRef.current
+    const { mesa, entendido } = responderPaso(g.paso, texto, g.mesa)
+    if (!entendido) {
+      preguntar({ ...g, mesa, otraVez: g.otraVez + 1 }, 'No entendí. ')
+      return
+    }
+    const sig = siguientePaso(mesa)
+    if (sig) { preguntar({ paso: sig, mesa, otraVez: 0 }); return }
+    const m = { ...mesa, id: nuevoId() }
+    cambiarMesas((prev) => [...prev, m]); setNuevas([m.id])
+    preguntar({ paso: 'mesa', mesa: { ...VACIA }, otraVez: 0 }, `Listo, ${nombreMesa(m)}. Siguiente. `)
+  }
+
+  const voz = useDictado(
+    (t) => (guiaRef.current ? responder(t) : agregar(t)),
+    () => {
+      const g = guiaRef.current
+      if (!g) return false
+      if (g.otraVez >= 2) { terminarGuia(); return false }
+      preguntar({ ...g, otraVez: g.otraVez + 1 }, 'No te escuché. ')
+      return true
+    },
+  )
+  vozRef.current = voz
 
   useGSAP(() => {
     if (prefersReducedMotion()) return
@@ -121,11 +174,11 @@ export default function Mesas({ fecha, onCerrar, onEnviado }) {
         )}
 
         <div className="mt-3 min-h-0 flex-1 overflow-y-auto pb-3" data-lenis-prevent>
-          {!mesas.length && (
+          {!mesas.length && !guia && (
             <div className="grid h-full min-h-[220px] place-items-center rounded-[24px] border border-dashed border-white/20 p-6 text-center text-white">
               <div>
-                <p className="text-[20px] font-black tracking-[-0.02em]">Toca el micrófono y di</p>
-                <p className="mt-2 text-[16px] font-semibold text-sky-soft">“Pacha 2, 980, Pacha Sunset, José Benito”</p>
+                <p className="text-[20px] font-black tracking-[-0.02em]">Toca el micrófono</p>
+                <p className="mt-2 text-[16px] font-semibold text-sky-soft">Nox te pregunta: mesa, monto, cuenta, combo y nombre</p>
               </div>
             </div>
           )}
@@ -145,7 +198,7 @@ export default function Mesas({ fecha, onCerrar, onEnviado }) {
                     <span className="min-w-0">
                       <span className="block text-[16px] font-black tracking-[-0.01em] md:text-[18px]">
                         {m.area ? nombreMesa(m) : '¿Mesa?'}
-                        {m.pm && <span className="ml-2 rounded-full bg-sky/20 px-2 py-0.5 align-middle text-[11px] font-extrabold text-sky-soft">PACHAMAMA</span>}
+                        {m.combo && <span className={cn('ml-2 rounded-full px-2 py-0.5 align-middle text-[11px] font-extrabold uppercase', m.pm ? 'bg-sky/20 text-sky-soft' : 'bg-white/10 text-white/75')}>{comboDe(m.combo)?.nombre}</span>}
                         {rep && <span className="ml-2 rounded-full bg-white/10 px-2 py-0.5 align-middle text-[11px] font-extrabold text-white/80">2° PAGO</span>}
                       </span>
                       <span className={cn('block truncate text-[14px] font-semibold', m.cliente ? 'text-white/70' : 'text-warn')}>{m.cliente || 'Falta nombre'}</span>
@@ -162,7 +215,31 @@ export default function Mesas({ fecha, onCerrar, onEnviado }) {
         </div>
 
         <div className="shrink-0 pt-1 pb-[max(14px,env(safe-area-inset-bottom))]">
-          {(voz.escuchando || voz.error || aviso) && (
+          {guia && (
+            <div data-guia className="mb-2 rounded-[22px] bg-[linear-gradient(160deg,rgb(56_189_248/0.22),rgb(56_189_248/0.06))] p-4 text-white ring-1 ring-sky/40">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex gap-1.5">
+                  {PASOS.map((p) => (
+                    <span key={p.id} className={cn('h-1.5 w-6 rounded-full', p.id === guia.paso ? 'bg-sky' : siguientePaso(guia.mesa) && PASOS.findIndex((x) => x.id === p.id) < PASOS.findIndex((x) => x.id === guia.paso) ? 'bg-sky/50' : 'bg-white/15')} />
+                  ))}
+                </div>
+                <button type="button" onClick={terminarGuia} className="-my-2 h-11 rounded-[12px] px-3 text-[14px] font-bold text-white/80">Terminar</button>
+              </div>
+              <p className="mt-1 text-[30px] leading-tight font-black tracking-[-0.03em] md:text-[38px]">{pasoDe(guia.paso).pregunta}</p>
+              <p className="mt-1 min-h-[24px] text-[17px] font-semibold text-sky-soft">
+                {voz.parcial || (voz.escuchando ? 'Escuchando…' : voz.error ? <span className="text-warn">{voz.error}</span> : `Toca el micrófono · ej.: ${pasoDe(guia.paso).ejemplo}`)}
+              </p>
+              {(guia.mesa.area || guia.mesa.monto || guia.mesa.cuenta || guia.mesa.combo) && (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {[guia.mesa.area && nombreMesa(guia.mesa), guia.mesa.monto && bs(guia.mesa.monto), guia.mesa.cuenta && cuentaDe(guia.mesa.cuenta)?.nombre, guia.mesa.combo && comboDe(guia.mesa.combo)?.nombre]
+                    .filter(Boolean).map((x) => (
+                      <span key={x} className="rounded-full bg-white/10 px-3 py-1 text-[14px] font-bold tabular">{x}</span>
+                    ))}
+                </div>
+              )}
+            </div>
+          )}
+          {!guia && (voz.escuchando || voz.error || aviso) && (
             <p className={cn('mb-2 rounded-[14px] px-4 py-2.5 text-[15px] font-semibold', voz.escuchando ? 'bg-white/10 text-white' : 'bg-warn/15 text-warn')}>
               {voz.escuchando ? (voz.parcial || <span className="text-sky-soft">Escuchando… habla ahora</span>) : voz.error || aviso}
             </p>
@@ -178,7 +255,7 @@ export default function Mesas({ fecha, onCerrar, onEnviado }) {
             {texto.trim() ? (
               <button type="submit" className="h-14 shrink-0 rounded-[18px] bg-sky px-5 text-[17px] font-black text-abyss">Añadir</button>
             ) : (
-              <Microfono escuchando={voz.escuchando} onClick={voz.escuchando ? voz.parar : voz.empezar} />
+              <Microfono escuchando={voz.escuchando} onClick={voz.escuchando ? voz.parar : guia ? voz.empezar : empezarGuia} />
             )}
           </form>
         </div>

@@ -4,7 +4,7 @@ const Reconocedor = () =>
   typeof window !== 'undefined' ? window.SpeechRecognition || window.webkitSpeechRecognition : null
 
 const IDIOMAS = ['es-MX', 'es-ES', '']
-const SILENCIO = 1800 // ms sin palabras nuevas → se da por terminada la frase
+const SILENCIO = 1600 // ms sin palabras nuevas → se da por terminada la frase
 const MAXIMO = 20000
 
 /**
@@ -12,7 +12,7 @@ const MAXIMO = 20000
  * Chrome lo traen gratis). Cada toque escucha una frase y la entrega a onTexto.
  * En iPad la escucha a veces no termina sola: se corta tras un silencio.
  */
-export function useDictado(onTexto) {
+export function useDictado(onTexto, onNada) {
   const [escuchando, setEscuchando] = useState(false)
   const [parcial, setParcial] = useState('')
   const [error, setError] = useState('')
@@ -24,6 +24,8 @@ export function useDictado(onTexto) {
   const tope = useRef(null)
   const alTexto = useRef(onTexto)
   alTexto.current = onTexto
+  const alNada = useRef(onNada)
+  alNada.current = onNada
   const disponible = !!Reconocedor()
 
   const limpiarTiempos = () => { clearTimeout(silencio.current); clearTimeout(tope.current) }
@@ -70,6 +72,7 @@ export function useDictado(onTexto) {
       else if (f === 'audio-capture') setError('No encuentro el micrófono')
       else if (f === 'network') setError('Sin internet: la voz necesita conexión')
       else if (f === 'aborted') setError('')
+      else if (alNada.current?.()) setError('')
       else {
         // Sin texto ni error: en iPad pasa si el idioma no está; se prueba el siguiente
         idioma.current = (idioma.current + 1) % IDIOMAS.length

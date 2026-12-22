@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { gsap, useGSAP, prefersReducedMotion } from '@/lib/gsap'
 import { cn } from '@/lib/cn'
-import { AREAS, CUENTAS } from '@/lib/mesas/catalogo'
+import { AREAS, CUENTAS, COMBOS } from '@/lib/mesas/catalogo'
 import { faltan } from '@/lib/mesas/voz'
 
 const campo = 'h-12 w-full rounded-[14px] bg-white/10 px-4 text-[17px] font-bold text-white ring-1 ring-white/15 placeholder:text-white/35 focus:ring-sky'
@@ -53,10 +53,15 @@ export default function EditarMesa({ mesa, onGuardar, onBorrar, onCerrar }) {
           ))}
         </div>
 
-        <button type="button" onClick={() => cambiar('pm', !m.pm)}
-          className={cn('mt-2 flex h-12 w-full items-center justify-between rounded-[14px] px-4 text-[15px] font-bold ring-1', m.pm ? 'bg-sky/15 text-sky-soft ring-sky/60' : 'bg-white/5 text-white/80 ring-white/15')}>
-          Combo Pachamama <span className={cn('grid h-6 w-6 place-items-center rounded-full text-[13px] font-black', m.pm ? 'bg-sky text-abyss' : 'bg-white/10')}>{m.pm ? '✓' : ''}</span>
-        </button>
+        <p className="mt-4 text-[12px] font-extrabold tracking-[0.1em] text-sky-soft/70">COMBO</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {COMBOS.map((c) => (
+            <button key={c.id} type="button" onClick={() => setM((x) => ({ ...x, combo: c.id, pm: !!c.pm }))}
+              className={cn('h-11 rounded-[12px] px-3 text-[14px] font-bold ring-1', m.combo === c.id ? (c.pm ? 'bg-sky text-abyss ring-sky' : 'bg-white text-abyss ring-white') : 'bg-white/5 text-white/80 ring-white/15')}>
+              {c.nombre}
+            </button>
+          ))}
+        </div>
 
         <div className="mt-5 grid grid-cols-[auto_1fr] gap-2">
           <button type="button" onClick={onBorrar} className="h-14 rounded-[18px] bg-white/5 px-5 text-[16px] font-bold text-white/80 ring-1 ring-white/15">Borrar</button>

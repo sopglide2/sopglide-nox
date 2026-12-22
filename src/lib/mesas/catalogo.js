@@ -16,6 +16,20 @@ export const CUENTAS = [
   { id: 'mama', nombre: 'MAMA', corto: 'MAMA' },
 ]
 
+/** Combos (los mismos de Jarvis). pm = la mitad es de MAMA. */
+export const COMBOS = [
+  { id: 'cumple', nombre: 'Cumpleañero', precio: 980 },
+  { id: 'pm', nombre: 'Pachamama', precio: 1300, pm: true },
+  { id: 'pmcumple', nombre: 'Pachamama Cumpleañero', precio: 1300, pm: true },
+  { id: 'cumplejager', nombre: 'Cumpleañero Jager', precio: 1680 },
+  { id: 'jager', nombre: 'Jager', precio: 700 },
+  { id: 'cascabel', nombre: 'Cascabel', precio: 800 },
+  { id: 'banx', nombre: 'Banx', precio: 500 },
+  { id: 'pack', nombre: 'Pack', precio: 200 },
+  { id: 'trivia', nombre: 'Trivia', precio: 100 },
+]
+export const combo = (id) => COMBOS.find((c) => c.id === id)
+
 /** Precio del combo Pachamama. Con comisión también entra como 1200, 1000 o 900. */
 export const PACHAMAMA = 1300
 

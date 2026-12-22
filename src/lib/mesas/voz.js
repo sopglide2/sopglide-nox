@@ -1,6 +1,6 @@
 // Convertir lo que se dicta ("Pacha 2, 980, cuenta Pacha Sunset, José Benito")
 // en una mesa: área, número, monto, cuenta, cliente y si es Pachamama.
-import { AREAS, PACHAMAMA } from './catalogo.js'
+import { AREAS, COMBOS, CUENTAS, PACHAMAMA } from './catalogo.js'
 
 const DICHOS_AREA = AREAS.flatMap((a) => a.dichos).filter((d) => !d.includes(' ')).join('|')
 const sinTildes = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -74,6 +74,12 @@ function limpiar(texto) {
     .replace(/ (mama|mamas) /g, ' §cuenta:mama ')
     .replace(/ (v i p|uve i pe) /g, ' vip ')
     .replace(/ paga despues /g, ' §parcial ')
+    .replace(/ (cumpleanero|cumpleanera|cumpleaneros|cumpleanos|cumple|cumples) /g, ' §cumple ')
+    .replace(/ (jager|jagger|yager|jaguer|jaeger|yeguer|jeger) /g, ' §jager ')
+    .replace(/ (cascabel|cascabeles) /g, ' §combo:cascabel ')
+    .replace(/ (banx|banks|bans|banco x) /g, ' §combo:banx ')
+    .replace(/ (pack|pak|paq) /g, ' §combo:pack ')
+    .replace(/ (trivia|trivias) /g, ' §combo:trivia ')
   return t.trim().split(/\s+/).filter(Boolean)
 }
 
@@ -91,8 +97,20 @@ export function separarMesas(texto) {
   return grupos
 }
 
+/** Combo según las marcas dichas (§pm, §cumple, §jager, §combo:x). */
+function comboDe(pal) {
+  const t = new Set(pal)
+  if (t.has('§pm')) return t.has('§cumple') ? 'pmcumple' : 'pm'
+  if (t.has('§cumple')) return t.has('§jager') ? 'cumplejager' : 'cumple'
+  if (t.has('§jager')) return 'jager'
+  const otro = pal.find((w) => w.startsWith('§combo:'))
+  return otro ? otro.slice(7) : null
+}
+
+const comboPorMonto = (monto) => COMBOS.find((c) => c.precio === monto && c.id !== 'pmcumple')?.id ?? null
+
 function mesaDesdePalabras(pal, original) {
-  const m = { area: null, numero: null, monto: null, cuenta: null, cliente: '', pm: false }
+  const m = { area: null, numero: null, monto: null, cuenta: null, combo: null, cliente: '', pm: false }
   const resto = []
   for (let i = 0; i < pal.length; i++) {
     const w = pal[i]
@@ -105,7 +123,7 @@ function mesaDesdePalabras(pal, original) {
     }
     if (w.startsWith('§cuenta:')) { m.cuenta = w.slice(8); continue }
     if (w === '§pm') { m.pm = true; continue }
-    if (w === '§parcial' || w === '§') continue
+    if (w === '§parcial' || w === '§' || w === '§cumple' || w === '§jager' || w.startsWith('§combo:')) continue
     if (/^\d+$/.test(w)) {
       const n = Number(w)
       if (n >= 50 && m.monto == null) m.monto = n
@@ -120,7 +138,9 @@ function mesaDesdePalabras(pal, original) {
     const conTilde = new Map(String(original).split(/[\s,.;:]+/).map((w) => [sinTildes(w.toLowerCase()), w]))
     m.cliente = titulo(m.cliente.split(' ').map((w) => conTilde.get(w.toLowerCase()) ?? w).join(' '))
   }
-  if (m.monto === PACHAMAMA) m.pm = true
+  m.combo = comboDe(pal) ?? comboPorMonto(m.monto)
+  m.pm = m.combo === 'pm' || m.combo === 'pmcumple' || m.monto === PACHAMAMA
+  if (m.pm && !m.combo) m.combo = 'pm'
   return m
 }
 
@@ -139,3 +159,53 @@ export function faltan(m) {
   if (!m.cliente) f.push('nombre')
   return f
 }
+
+/* ---------- Paso a paso: Nox pregunta y se escucha una cosa por vez ---------- */
+
+export const PASOS = [
+  { id: 'mesa', pregunta: '¿Qué mesa?', ejemplo: 'Pacha 2' },
+  { id: 'monto', pregunta: '¿Cuánto pagó?', ejemplo: '980' },
+  { id: 'cuenta', pregunta: '¿A qué cuenta?', ejemplo: 'Pacha Sunset, Parthium o MAMA' },
+  { id: 'combo', pregunta: '¿Qué combo?', ejemplo: 'Cumpleañero, Pachamama, Jager…' },
+  { id: 'cliente', pregunta: '¿A nombre de quién?', ejemplo: 'José Benito' },
+]
+
+const lleno = (m, paso) => (paso === 'mesa' ? !!m.area : paso === 'cuenta' ? !!m.cuenta : paso === 'combo' ? !!m.combo : !!m[paso])
+
+/** Primer paso que todavía falta, o null si la mesa está completa. */
+export const siguientePaso = (m) => PASOS.find((p) => !lleno(m, p.id))?.id ?? null
+
+/**
+ * Lee la respuesta de un paso y la junta con la mesa.
+ * Si la persona dijo de más ("pacha 2 980 sunset"), se aprovecha todo.
+ * Devuelve { mesa, entendido }.
+ */
+export function responderPaso(paso, texto, mesa) {
+  const m = { ...mesa }
+  const pal = limpiar(texto)
+  if (paso === 'cliente') {
+    const nombre = titulo(
+      String(texto).replace(/^(a nombre de|nombre de|nombre|titular|cliente|es|de)\s+/i, '').replace(/[.,;:!?¿¡]/g, ' ').replace(/\s+/g, ' ').trim(),
+    )
+    if (!nombre) return { mesa: m, entendido: false }
+    m.cliente = nombre
+    return { mesa: m, entendido: true }
+  }
+  const leida = mesaDesdePalabras(pal, texto)
+  const comboDicho = comboDe(pal)
+  if (paso === 'monto' && !leida.monto) {
+    // "novecientos" o "50": cualquier número sirve como monto en este paso
+    const n = pal.map(Number).find((x) => Number.isFinite(x) && x > 0)
+    if (n) leida.monto = n
+  }
+  if (paso === 'cuenta' && !leida.cuenta && (pal.includes('pacha') || pal.includes('principal'))) leida.cuenta = 'ps'
+  if (paso === 'mesa' && leida.area) { m.area = leida.area; m.numero = leida.numero }
+  if ((paso === 'mesa' || paso === 'monto') && leida.monto) m.monto = leida.monto
+  if (leida.cuenta) m.cuenta = leida.cuenta
+  if (comboDicho) m.combo = comboDicho
+  m.pm = m.combo === 'pm' || m.combo === 'pmcumple'
+  const entendido = paso === 'mesa' ? !!leida.area : paso === 'monto' ? !!leida.monto : paso === 'cuenta' ? !!leida.cuenta : !!comboDicho
+  return { mesa: m, entendido }
+}
+
+export const cuentaNombre = (id) => CUENTAS.find((c) => c.id === id)?.nombre
