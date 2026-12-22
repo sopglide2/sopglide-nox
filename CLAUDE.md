@@ -53,6 +53,8 @@ pública de Supabase va en la página; lo demás en secretos de Supabase.
   mesas en una lista (`FilaMesa.jsx`); en la fila se escribe monto, se elige combo
   (se deduce del monto si no se eligió) y titular; cuenta Sunset por defecto con
   botón ⇄. Sin comisiones. Al lado (iPad) o abajo (celular, botón TICKET) un ticket
-  (`Ticket.jsx`) que suma solo: total, 50% Pachamama → MAMA y por cuenta (`calculo.js`).
+  (`Ticket.jsx`) que suma solo: cada cuenta, total, Pachamama mesa por mesa con su 50%
+  a MAMA, y saldo final de Pacha Sunset (centrado). Sin lista de mesas en el ticket.
+  Combo y cuenta: mismo tamaño y un solo color (pedido del dueño).
   Animaciones: usar `gsap.fromTo`/`gsap.set` (con `from` las entradas quedaban a medias).
 - Falta: usuarios y roles, Supabase, Ventas, Personal, Extras, informe.

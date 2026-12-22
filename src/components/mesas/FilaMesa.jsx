@@ -27,10 +27,9 @@ export default function FilaMesa({ numero, mesa, activa, onActivar, onCambiar })
       <button
         type="button"
         onClick={otraCuenta}
-        className={cn('h-10 shrink-0 rounded-full px-3 text-[12px] font-bold',
-          (m.cuenta || 'ps') === 'ps' ? 'bg-slate-100 text-slate-500' : 'bg-abyss text-sky-soft')}
+        className="inline-flex h-10 w-[8.5rem] shrink-0 items-center justify-between gap-1 rounded-full bg-sky-50 px-3.5 text-[13px] font-extrabold text-ocean ring-1 ring-sky-100"
       >
-        {cuenta.corto} ⇄
+        <span className="truncate">{cuenta.corto}</span><span aria-hidden>⇄</span>
       </button>
     </>
   )
@@ -42,10 +41,10 @@ export default function FilaMesa({ numero, mesa, activa, onActivar, onCambiar })
       onPointerDown={onActivar}
       className={cn(
         'relative rounded-[16px] px-2 transition-colors md:px-3',
-        activa ? 'bg-[linear-gradient(90deg,#e0f2fe,#f0f9ff)] py-1.5 shadow-[inset_0_0_0_2px_#38bdf8]' : 'border-b border-slate-100 py-0.5',
+        activa ? 'bg-[linear-gradient(90deg,#e0f2fe,#f0f9ff)] py-2 shadow-[inset_0_0_0_2px_#38bdf8]' : 'border-b border-slate-100 py-1.5',
       )}
     >
-      <div className="flex items-center gap-2 md:gap-3">
+      <div className="flex items-center gap-3 md:gap-5">
         <span className={cn('w-9 shrink-0 text-center text-[26px] leading-none font-black tracking-[-0.05em] tabular md:w-11 md:text-[30px]', llena || activa ? 'text-ocean' : 'text-slate-300')}>
           {numero}
         </span>
@@ -64,7 +63,7 @@ export default function FilaMesa({ numero, mesa, activa, onActivar, onCambiar })
         </label>
 
         {/* iPad: combo y cuenta al lado del monto */}
-        <div className="hidden w-[15rem] shrink-0 items-center gap-1.5 md:flex">{(activa || llena) && extras}</div>
+        <div className="hidden w-[17.5rem] shrink-0 items-center gap-2 md:flex">{(activa || llena) && extras}</div>
 
         <input
           placeholder={activa ? 'Titular' : ''}
@@ -79,7 +78,7 @@ export default function FilaMesa({ numero, mesa, activa, onActivar, onCambiar })
       </div>
 
       {/* Celular: combo y cuenta debajo */}
-      {(activa || llena) && <div className="-mt-1 mb-1 flex items-center gap-1.5 pl-11 md:hidden">{extras}</div>}
+      {(activa || llena) && <div className="-mt-0.5 mb-1.5 flex items-center gap-2 pl-12 md:hidden">{extras}</div>}
     </div>
   )
 }
@@ -89,8 +88,8 @@ function Combos({ elegido, onElegir }) {
   const c = comboDe(elegido)
   return (
     <label className={cn(
-      'relative inline-flex h-10 max-w-full items-center gap-1.5 rounded-full pr-3 pl-3.5 text-[13px] font-extrabold',
-      c ? (c.pm ? 'bg-abyss text-sky-soft' : 'bg-ocean text-white') : 'bg-white text-slate-500 ring-1 ring-slate-200',
+      'relative inline-flex h-10 w-[8.5rem] shrink-0 items-center justify-between gap-1 rounded-full bg-sky-50 px-3.5 text-[13px] font-extrabold ring-1 ring-sky-100',
+      c ? 'text-ocean' : 'text-slate-400',
     )}>
       <span className="truncate">{c ? c.nombre : 'Combo'}</span>
       <svg viewBox="0 0 12 12" className="h-3 w-3 shrink-0 opacity-70" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 4.5 6 7.5 9 4.5" /></svg>
