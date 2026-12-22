@@ -1,105 +1,85 @@
 import { useRef } from 'react'
 import { gsap, useGSAP, prefersReducedMotion } from '@/lib/gsap'
 import { cn } from '@/lib/cn'
+import { bs } from '@/lib/formato'
 import { CUENTAS, combo as comboDe, nombreMesa } from '@/lib/mesas/catalogo'
 import { pagado } from '@/lib/mesas/calculo'
 
-const n2 = (n) => n.toLocaleString('es-BO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-const n0 = (n) => n.toLocaleString('es-BO')
-
-const Raya = ({ doble }) => <div className={cn('my-2.5 border-t-2 border-ink/70', doble ? 'border-double border-t-4' : 'border-dashed')} />
-
-/** Línea con puntos entre el nombre y el monto, como en un ticket impreso. */
-const Linea = ({ izq, der, fuerte }) => (
-  <div className={cn('flex items-baseline gap-1.5', fuerte && 'font-extrabold text-ink')}>
-    <span className="shrink-0">{izq}</span>
-    <span className="mb-1 min-w-3 flex-1 border-b-2 border-dotted border-ink/25" />
-    <span className="shrink-0 tabular">{der}</span>
-  </div>
-)
-
-// Código de barras decorativo (fijo)
-const BARRAS = [3, 1, 2, 1, 1, 3, 2, 1, 3, 1, 2, 2, 1, 1, 3, 1, 2, 1, 3, 2, 1, 1, 2, 3, 1, 2, 1, 1, 3, 1, 2, 2, 1, 3, 1, 1, 2, 1]
-
-/** Ticket de caja de la preventa: se "imprime" con cada cambio y suma solo. */
+/** Ticket de caja que se va "imprimiendo" con cada mesa y suma solo. */
 export default function Ticket({ lineas, r, fecha, enviado, onEnviar, className }) {
   const scope = useRef(null)
   const pms = lineas.filter((l) => comboDe(l.combo)?.pm)
-  const visto = useRef(false)
+  const vistas = useRef(null)
 
   useGSAP(() => {
-    if (prefersReducedMotion()) return
-    if (!visto.current) {
-      visto.current = true
-      gsap.fromTo('[data-papel]', { clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)', duration: 1.1, ease: 'power2.inOut' })
-      return
-    }
-    gsap.fromTo('[data-saldo]', { scale: 1.08 }, { scale: 1, duration: 0.5, ease: 'expo.out' })
-  }, { scope, dependencies: [r.cobrado, r.saldoSunset] })
+    const llaves = lineas.map((l) => l.llave)
+    const antes = vistas.current
+    vistas.current = new Set(llaves)
+    if (prefersReducedMotion() || !antes) return
+    gsap.fromTo('[data-total]', { scale: 1.06 }, { scale: 1, duration: 0.5, ease: 'expo.out' })
+  }, { scope, dependencies: [lineas.map((l) => l.llave).join(), r.cobrado] })
 
   return (
-    <div ref={scope} className={cn('relative', className)}>
-      <div data-papel className="papel px-5 py-6 font-mono text-[12.5px] leading-[1.55] font-medium text-ink/80 uppercase drop-shadow-[0_18px_22px_rgb(3_60_110/0.25)] md:px-6">
-        <div className="text-center">
-          <p className="text-[17px] font-extrabold tracking-[0.18em] text-ink">PACHA SUNSET</p>
-          <p className="text-[10.5px] tracking-[0.3em] text-ink/50">BOLIVIAN SUNSETS</p>
-          <p className="mt-2 text-[12px] font-extrabold tracking-[0.12em] text-ink">— PREVENTA DE MESAS —</p>
-        </div>
-        <div className="mt-1 flex justify-between text-ink/60">
-          <span>{fecha}</span><span className="tabular">{r.ocupadas} {r.ocupadas === 1 ? 'MESA' : 'MESAS'}</span>
-        </div>
+    <div ref={scope} className={cn('relative drop-shadow-[0_22px_24px_rgb(3_60_110/0.28)]', className)}>
+      <div className="ticket-corte relative rounded-t-[10px] bg-white px-5 pt-5 pb-9 md:px-6">
+        <p className="text-center text-[13px] font-black tracking-[0.2em] text-ocean">PREVENTA</p>
+        <p className="mt-0.5 text-center text-[12px] font-bold text-slate-400">{fecha} · {r.ocupadas} {r.ocupadas === 1 ? 'mesa' : 'mesas'}</p>
 
-        <Raya />
-        <p className="mb-1 font-extrabold text-ink">CUENTAS</p>
-        {CUENTAS.map((c) => <Linea key={c.id} izq={c.nombre} der={n2(r.porCuenta[c.id] ?? 0)} />)}
-        <Raya />
-        <div className="flex items-baseline justify-between font-extrabold text-ink">
-          <span>TOTAL</span><span className="text-[16px] tabular">BS {n2(r.cobrado)}</span>
-        </div>
-
-        <Raya doble />
-        <div className="grid grid-cols-[1fr_4.5rem_4rem] gap-x-2 font-extrabold text-ink">
-          <span>PACHAMAMA</span><span className="text-right">MONTO</span><span className="text-right">50%</span>
-        </div>
-        {pms.length ? (
-          <>
-            {pms.map((l) => (
-              <div key={l.llave} className="grid grid-cols-[1fr_4.5rem_4rem] gap-x-2 tabular">
-                <span className="truncate">{nombreMesa(l)}</span>
-                <span className="text-right">{n0(pagado(l))}</span>
-                <span className="text-right text-ocean">{n0(pagado(l) / 2)}</span>
-              </div>
-            ))}
-            <div className="mt-1 grid grid-cols-[1fr_4.5rem_4rem] gap-x-2 border-t border-dashed border-ink/40 pt-1 font-extrabold text-ink tabular">
-              <span>TOTAL</span><span className="text-right">{n0(r.pachamama)}</span><span className="text-right text-ocean">{n0(r.mama)}</span>
+        {/* Cuánto entró a cada cuenta */}
+        <div className="mt-4 space-y-1.5 tabular">
+          {CUENTAS.map((c) => (
+            <div key={c.id} className="flex items-baseline justify-between">
+              <span className="text-[15px] font-bold text-slate-600">{c.nombre}</span>
+              <b className="text-[20px] font-black tracking-[-0.03em] text-ink">{bs(r.porCuenta[c.id] ?? 0)}</b>
             </div>
-            {r.aMama > 0 && <div className="mt-1.5"><Linea izq="DEPOSITAR A MAMA" der={`BS ${n2(r.aMama)}`} fuerte /></div>}
-            {r.aSunset > 0 && <Linea izq="VUELVE A SUNSET" der={`BS ${n2(r.aSunset)}`} fuerte />}
-          </>
-        ) : <p className="text-ink/40">SIN MESAS PACHAMAMA</p>}
-
-        <Raya doble />
-        <div className="text-center">
-          <p className="font-extrabold tracking-[0.08em] text-ink">SALDO FINAL PACHA SUNSET</p>
-          <p data-saldo className="mt-1 inline-block text-[30px] leading-none font-extrabold tracking-[-0.02em] text-ink tabular">BS {n2(r.saldoSunset)}</p>
+          ))}
         </div>
-        <Raya />
-
-        <div className="mt-3 flex h-10 items-stretch justify-center gap-[2px]" aria-hidden>
-          {BARRAS.map((w, i) => <span key={i} className={i % 2 ? 'bg-transparent' : 'bg-ink/85'} style={{ width: w * 1.6 }} />)}
+        <div className="mt-2 flex items-baseline justify-between border-t border-dotted border-slate-300 pt-2 tabular">
+          <span className="text-[13px] font-extrabold text-slate-400">TOTAL</span>
+          <b data-total className="inline-block origin-right text-[17px] font-black text-slate-500">{bs(r.cobrado)}</b>
         </div>
-        <p className="mt-1.5 text-center text-[10.5px] tracking-[0.3em] text-ink/45">SOPGLIDE NOX</p>
+
+        {/* Pachamama: cada mesa, su monto y el 50% a depositar a MAMA */}
+        <div className="mt-4 rounded-[16px] bg-sky-50 px-3.5 py-3 tabular">
+          <p className="text-[12px] font-black tracking-[0.12em] text-ocean">PACHAMAMA · 50% A MAMA</p>
+          {pms.length ? (
+            <>
+              <div className="mt-2 grid grid-cols-[1fr_auto_auto] gap-x-4 gap-y-1 text-[14px]">
+                {pms.map((l) => (
+                  <div key={l.llave} className="contents">
+                    <span className="font-semibold text-slate-600">{nombreMesa(l)}</span>
+                    <span className="text-right font-bold text-slate-500">{pagado(l).toLocaleString('es-BO')}</span>
+                    <b className="text-right text-ocean">{(pagado(l) / 2).toLocaleString('es-BO')}</b>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-2 grid grid-cols-[1fr_auto_auto] gap-x-4 border-t border-sky-200 pt-2 text-[15px]">
+                <span className="font-extrabold">Total</span>
+                <span className="text-right font-bold text-slate-600">{r.pachamama.toLocaleString('es-BO')}</span>
+                <b className="text-right font-black text-ocean">{r.mama.toLocaleString('es-BO')}</b>
+              </div>
+              {r.aMama > 0 && <p className="mt-1.5 text-[13px] font-bold text-ocean">Depositar a MAMA: {bs(r.aMama)}</p>}
+              {r.aSunset > 0 && <p className="mt-0.5 text-[13px] font-bold text-ocean">Vuelve a Sunset: {bs(r.aSunset)}</p>}
+            </>
+          ) : <p className="mt-1 text-[13px] font-semibold text-slate-400">Sin mesas Pachamama</p>}
+        </div>
+
+        {/* Saldo final de Pacha */}
+        <div className="mt-4 border-t-2 border-dashed border-ink pt-3 text-center">
+          <p className="text-[12px] font-black tracking-[0.12em] text-slate-500">SALDO FINAL PACHA SUNSET</p>
+          <b className="mt-1 block text-[38px] leading-none font-black tracking-[-0.05em] text-ink tabular">{bs(r.saldoSunset)}</b>
+        </div>
+
+        <button
+          type="button"
+          onClick={onEnviar}
+          disabled={enviado || !r.ocupadas}
+          className={cn('mt-4 h-14 w-full rounded-[16px] text-[17px] font-black transition-colors',
+            enviado ? 'bg-sky-50 text-ocean' : 'bg-sky text-abyss shadow-[0_14px_26px_-14px_rgb(56_189_248/0.9)] disabled:opacity-40')}
+        >
+          {enviado ? '✓ Enviado' : 'Enviar'}
+        </button>
       </div>
-
-      <button
-        type="button"
-        onClick={onEnviar}
-        disabled={enviado || !r.ocupadas}
-        className={cn('mt-3 h-14 w-full rounded-[16px] text-[17px] font-black transition-colors',
-          enviado ? 'bg-white/70 text-ocean' : 'bg-sky text-abyss shadow-[0_14px_26px_-14px_rgb(56_189_248/0.9)] disabled:opacity-40')}
-      >
-        {enviado ? '✓ Enviado' : 'Enviar'}
-      </button>
     </div>
   )
 }

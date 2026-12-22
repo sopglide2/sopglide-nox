@@ -30,7 +30,6 @@ export default function Mesas({ fecha, onCerrar, onEnviado }) {
     [mesas, orden],
   )
   const fechaTexto = `Sáb ${fecha.getDate()} ${MESES[fecha.getMonth()].slice(0, 3)}`
-  const fechaTicket = `SÁB ${String(fecha.getDate()).padStart(2, '0')}/${String(fecha.getMonth() + 1).padStart(2, '0')}/${fecha.getFullYear()}`
 
   useGSAP(() => {
     if (prefersReducedMotion()) return
@@ -101,12 +100,12 @@ export default function Mesas({ fecha, onCerrar, onEnviado }) {
           </div>
 
           {/* Ticket: al lado en iPad */}
-          <Ticket className="hidden self-start md:block" lineas={lineas} r={r} fecha={fechaTicket} enviado={enviado} onEnviar={enviar} />
+          <Ticket className="hidden self-start md:block" lineas={lineas} r={r} fecha={fechaTexto} enviado={enviado} onEnviar={enviar} />
         </div>
       </div>
 
       {/* Celular: el ticket asoma abajo con el total */}
-      <TicketCelular lineas={lineas} r={r} fecha={fechaTicket} enviado={enviado} onEnviar={enviar} />
+      <TicketCelular lineas={lineas} r={r} fecha={fechaTexto} enviado={enviado} onEnviar={enviar} />
     </div>
   )
 }
