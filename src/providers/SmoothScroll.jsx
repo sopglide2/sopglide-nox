@@ -15,9 +15,10 @@ export default function SmoothScroll({ children }) {
   const [lenis, setLenis] = useState(null)
 
   useEffect(() => {
-    if (prefersReducedMotion()) return
+    // En pantallas táctiles (iPad, celular) el scroll nativo es el más rápido.
+    if (prefersReducedMotion() || window.matchMedia('(pointer: coarse)').matches) return
 
-    const instance = new Lenis({ autoRaf: false, lerp: 0.1, smoothWheel: true })
+    const instance = new Lenis({ autoRaf: false, lerp: 0.16, smoothWheel: true })
     instance.on('scroll', ScrollTrigger.update)
 
     const tick = (time) => instance.raf(time * 1000)

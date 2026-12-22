@@ -69,7 +69,7 @@ const NocheCard = forwardRef(function NocheCard({ fecha, tipo, fondo, noche, dia
         <span
           className={cn(
             'truncate rounded-full px-2.5 py-1 text-[11px] font-bold md:text-[12px]',
-            clara ? 'bg-ink/5 text-mute' : 'bg-white/20 backdrop-blur-md',
+            clara ? 'bg-ink/5 text-mute' : 'bg-white/20',
             tipo === 'pendiente' && 'bg-abyss/85 text-sky-soft',
           )}
         >

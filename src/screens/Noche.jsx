@@ -61,11 +61,11 @@ export default function Noche({ fecha, noche, fondo, el, onCerrar }) {
               {fecha.getDate()} de {MESES[fecha.getMonth()]}
             </h2>
             <div data-t className="flex gap-2.5">
-              <div className="rounded-[20px] border border-white/25 bg-white/15 px-4 py-3 backdrop-blur-md">
+              <div className="rounded-[20px] border border-white/25 bg-white/15 px-4 py-3">
                 <p className="text-[12px] font-bold opacity-85">{noche.cerrada ? 'Resultado' : 'Entró'}</p>
                 <CountUp value={noche.cerrada ? noche.resultado : noche.entro} prefix="Bs. " delay={0.6} className="block text-[22px] font-black tracking-[-0.03em] md:text-[26px]" />
               </div>
-              <div className="rounded-[20px] border border-white/25 bg-white/15 px-4 py-3 backdrop-blur-md">
+              <div className="rounded-[20px] border border-white/25 bg-white/15 px-4 py-3">
                 <p className="text-[12px] font-bold opacity-85">Partes</p>
                 <p className="text-[22px] font-black tracking-[-0.03em] md:text-[26px]">{listas} de 5</p>
               </div>

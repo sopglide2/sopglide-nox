@@ -23,16 +23,24 @@
 }
 
 @layer base {
-  html { -webkit-tap-highlight-color: transparent; }
+  html { -webkit-tap-highlight-color: transparent; background: #071526; }
   body {
     @apply text-ink font-sans antialiased;
     min-height: 100dvh;
     overflow-x: clip;
     font-feature-settings: "cv11" 1;
-    background-attachment: fixed;
+  }
+  /* El fondo va en una capa fija aparte: con background-attachment: fixed
+     el iPad repinta toda la página en cada movimiento y el scroll se traba. */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
   }
   /* Tres fondos para elegir (html[data-fondo]). Ninguno blanco. */
-  html[data-fondo="cielo"] body {
+  html[data-fondo="cielo"] body::before {
     background-color: #0e6fa8;
     background-image:
       radial-gradient(50rem 32rem at 10% -5%, rgb(186 230 253 / 0.75), transparent 60%),
@@ -40,7 +48,7 @@
       radial-gradient(60rem 40rem at 50% 115%, rgb(7 16 28 / 0.55), transparent 60%),
       linear-gradient(180deg, #4fb8ea 0%, #1f8fd0 45%, #0b5f93 100%);
   }
-  html[data-fondo="noche"] body {
+  html[data-fondo="noche"] body::before {
     background-color: #071526;
     background-image:
       radial-gradient(55rem 34rem at 0% -10%, rgb(56 189 248 / 0.55), transparent 62%),
@@ -48,7 +56,7 @@
       radial-gradient(60rem 40rem at 50% 120%, rgb(2 132 199 / 0.45), transparent 62%),
       linear-gradient(165deg, #12406a 0%, #0b2c4c 40%, #08192d 75%, #061221 100%);
   }
-  html[data-fondo="hielo"] body {
+  html[data-fondo="hielo"] body::before {
     background-color: #dbe9f3;
     background-image:
       radial-gradient(40rem 30rem at 100% 100%, rgb(56 189 248 / 0.25), transparent 60%),
@@ -89,14 +97,13 @@
     inset: 0;
     border-radius: inherit;
     pointer-events: none;
-    opacity: 0.55;
-    mix-blend-mode: soft-light;
-    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='.6'/></svg>");
+    opacity: 0.35;
+    mix-blend-mode: overlay;
+    background-image: url("./assets/grano.png");
+    background-size: 128px;
   }
   .vidrio {
     background: rgb(255 255 255 / 0.93);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
     border: 1px solid rgb(255 255 255 / 0.9);
     box-shadow: 0 1px 0 rgb(255 255 255 / 0.8) inset, 0 18px 40px -26px rgb(7 16 28 / 0.35);
   }
