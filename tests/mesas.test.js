@@ -42,6 +42,7 @@ test('cuadre del contador: cuentas, por cobrar, comisión y 50% Pachamama', () =
   assert.equal(r.mama, 1250)
   assert.equal(r.aMama, 650) // entró a Pacha Sunset → pasa a MAMA
   assert.equal(r.aSunset, 600) // entró a otra cuenta → vuelve a Pacha Sunset
+  assert.equal(r.saldoSunset, 3160 - 650 + 600)
   assert.equal(r.porCobrar, 480)
   assert.equal(r.comision, 100)
   assert.equal(r.sinResolver, 1)

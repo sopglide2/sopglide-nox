@@ -85,6 +85,9 @@ export function calcularMesas(mesas) {
     comision: r2(comision),
     sinResolver,
     ocupadas: lista.length,
+    // Lo que debe quedar en Pacha Sunset: lo que entró, menos el 50% que pasa a MAMA,
+    // más el 50% que vuelve de las otras cuentas.
+    saldoSunset: r2((porCuenta.ps ?? 0) - aMama + aSunset),
   }
 }
 
