@@ -7,6 +7,7 @@ import { leerPdfUso } from '@/lib/producto/leer'
 import { calcularProducto } from '@/lib/producto/calculo'
 import { cargarPrecios, guardarPrecios, cargarProductoNoche, guardarProductoNoche } from '@/lib/producto/guardado'
 import SubirPdf from '@/components/producto/SubirPdf'
+import { PRECIOS_BASE } from '@/data/precios'
 import Precios from '@/components/producto/Precios'
 import { preciosDesdeExcel, esExcel, esPdf } from '@/lib/producto/excel'
 
@@ -21,14 +22,12 @@ export default function Producto({ fecha, onCerrar, onEnviado }) {
   const [fechaPdf, setFechaPdf] = useState(guardado?.fechaPdf ?? null)
   const [extras, setExtras] = useState(guardado?.extras ?? EXTRAS_BASE)
   const [enviado, setEnviado] = useState(guardado?.enviado ?? false)
-  const [precios, setPrecios] = useState(cargarPrecios)
+  const [precios, setPrecios] = useState(() => ({ ...PRECIOS_BASE, ...cargarPrecios() }))
   const [verTodos, setVerTodos] = useState(false)
   const [abrirPrecios, setAbrirPrecios] = useState(false)
   const [leyendo, setLeyendo] = useState(false)
   const [error, setError] = useState('')
-  const excelInput = useRef(null)
 
-  const hayPrecios = Object.keys(precios).length > 0
   const r = useMemo(() => (usos ? calcularProducto(usos, precios, extras) : null), [usos, precios, extras])
 
   const guardar = (cambios) => guardarProductoNoche(llave, { usos, fechaPdf, extras, enviado, ...cambios })
@@ -106,43 +105,24 @@ export default function Producto({ fecha, onCerrar, onEnviado }) {
         </div>
 
         <div className="mt-4 min-h-0 flex-1 overflow-y-auto pb-4" data-lenis-prevent>
-          {!usos && <SubirPdf onArchivos={subir} leyendo={leyendo} error={error} pideExcel={!hayPrecios} />}
+          {!usos && <SubirPdf onArchivos={subir} leyendo={leyendo} error={error} />}
 
           {r && (
             <>
-              {(!hayPrecios || aviso || error) && (
-                <div className="mb-3 flex flex-wrap items-center gap-2 text-[14px] font-semibold">
-                  {!hayPrecios && (
-                    <button type="button" onClick={() => excelInput.current?.click()} className="h-11 rounded-[14px] bg-sky px-4 font-black text-abyss">
-                      Sube tu Excel para los precios
-                    </button>
-                  )}
-                  {aviso && <span className="text-sky-soft">✓ {aviso}</span>}
-                  {error && <span className="text-warn">{error}</span>}
-                </div>
-              )}
+              {error && <p className="mb-3 text-[14px] font-semibold text-warn">{error}</p>}
 
               <div className="overflow-hidden rounded-[22px] bg-white/[0.06] ring-1 ring-white/10">
-                <div className="grid grid-cols-[1fr_auto_auto] gap-3 border-b border-white/10 px-4 py-2.5 text-[11px] font-extrabold tracking-[0.08em] text-sky-soft/70 uppercase">
-                  <span>Producto</span><span className="w-20 text-right md:w-28">Precio</span><span className="w-24 text-right md:w-32">Costo real</span>
+                <div className="grid grid-cols-[minmax(0,1fr)_2.75rem_4.5rem_5.5rem] gap-2 border-b border-white/10 px-3 py-2.5 text-[10px] font-extrabold tracking-[0.06em] text-sky-soft/70 uppercase md:grid-cols-[minmax(0,1fr)_6rem_7rem_8rem] md:gap-3 md:px-5 md:text-[11px]">
+                  <span>Producto</span><span className="text-center">Usado</span><span className="text-right">Precio</span><span className="text-right">Costo</span>
                 </div>
                 {filas.map((f) => (
-                  <div key={f.nombre} data-fila className={cn('grid grid-cols-[1fr_auto_auto] items-center gap-3 border-b border-white/[0.06] px-4 py-2.5 text-white last:border-0', f.cantidad === 0 && 'opacity-45')}>
-                    <span className="min-w-0">
-                      <span className="block text-[15px] leading-tight font-bold break-words md:text-[16px]">{f.nombre}</span>
-                      <span className="text-[12px] font-semibold text-sky-soft/70 tabular">{f.cantidad} {f.cantidad === 1 ? 'unidad' : 'unidades'}</span>
+                  <div key={f.nombre} data-fila className={cn('grid grid-cols-[minmax(0,1fr)_2.75rem_4.5rem_5.5rem] items-center gap-2 border-b border-white/[0.06] px-3 py-3 text-white last:border-0 md:grid-cols-[minmax(0,1fr)_6rem_7rem_8rem] md:gap-3 md:px-5', f.cantidad === 0 && 'opacity-45')}>
+                    <span className="min-w-0 text-[14px] leading-tight font-bold break-words md:text-[16px]">{f.nombre}</span>
+                    <span className="text-center text-[17px] font-black tabular md:text-[19px]">{f.cantidad}</span>
+                    <span className="text-right text-[13px] font-semibold text-white/75 tabular md:text-[15px]">
+                      {f.precio != null ? bs(f.precio) : <span className="text-warn">Sin precio</span>}
                     </span>
-                    <span className="w-20 text-right text-[14px] font-semibold text-white/75 tabular md:w-28 md:text-[15px]">
-                      {f.precio != null ? bs(f.precio) : f.cantidad > 0 ? (
-                        <input
-                          inputMode="decimal"
-                          placeholder="Precio"
-                          onBlur={(e) => cambiarPrecio(f.nombre, e.target.value)}
-                          className="h-10 w-full rounded-[10px] bg-white/10 px-2 text-right font-bold text-white ring-1 ring-warn/70 placeholder:text-warn/80"
-                        />
-                      ) : '—'}
-                    </span>
-                    <span className="w-24 text-right text-[16px] font-black text-sky-soft tabular md:w-32 md:text-[17px]">{f.precio != null ? bs(f.subtotal) : '—'}</span>
+                    <span className="text-right text-[14px] font-black text-sky-soft tabular md:text-[17px]">{f.precio != null ? bs(f.subtotal) : '—'}</span>
                   </div>
                 ))}
                 {extras.map((e, i) => (
@@ -167,7 +147,6 @@ export default function Producto({ fecha, onCerrar, onEnviado }) {
               </div>
             </>
           )}
-          <input ref={excelInput} type="file" accept=".xlsx" className="hidden" onChange={(e) => { subir([...e.target.files]); e.target.value = '' }} />
         </div>
 
         {r && (

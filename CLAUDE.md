@@ -42,10 +42,10 @@ pública de Supabase va en la página; lo demás en secretos de Supabase.
 - Hecho: Producto (sábado → Producto): se sube el PDF "USO TOTAL" del PayPos,
   se lee con pdf.js (`src/lib/producto/leer.js`), cada nombre se junta con el
   catálogo (`catalogo.js`, nombres del PayPos y del Excel) y se multiplica por
-  su precio (`calculo.js`). Lista simple: producto, precio, costo real. El Excel
-  de la admin se sube en la misma caja que el PDF (hoja "Detalle producto" →
-  precios). Los Camel van juntos en "Pago Camel". En las partes no van nombres
+  su precio (`calculo.js`). Lista de 4 columnas: producto, usado, precio, costo.
+  Los precios ya vienen en Nox (`src/data/precios.js`, del Excel del 12/09): el
+  dueño pidió que solo se suba el PDF. Quedan visibles en el repo y la página
+  (el dueño lo sabe). "Editar precios" guarda cambios en el equipo. Los Camel van juntos en "Pago Camel". En las partes no van nombres
   de personas, solo el nombre de la parte. Sin almacén/stock (el dueño no lo necesita).
-  Precios y datos guardados en el equipo (localStorage) hasta tener Supabase.
-  Los precios reales NO van en el repositorio (ni en pruebas).
+  Datos de cada noche guardados en el equipo (localStorage) hasta tener Supabase.
 - Falta: usuarios y roles, Supabase, Mesas, Ventas, Personal, Extras, informe.

@@ -2,10 +2,10 @@ import { useRef, useState } from 'react'
 import { cn } from '@/lib/cn'
 
 /**
- * Caja para soltar o elegir archivos: el PDF "Uso total" del PayPos y,
- * la primera vez, el Excel de la admin (de ahí salen los precios).
+ * Caja para soltar o elegir el PDF "Uso total" del PayPos.
+ * (También acepta el Excel de la admin para actualizar precios.)
  */
-export default function SubirPdf({ onArchivos, leyendo, error, pideExcel }) {
+export default function SubirPdf({ onArchivos, leyendo, error }) {
   const input = useRef(null)
   const [encima, setEncima] = useState(false)
   const tomar = (lista) => { const a = [...(lista ?? [])]; if (a.length) onArchivos(a) }
@@ -28,7 +28,7 @@ export default function SubirPdf({ onArchivos, leyendo, error, pideExcel }) {
       </span>
       <span className="text-[22px] font-black tracking-[-0.02em]">{leyendo ? 'Leyendo…' : 'Sube el PDF de uso'}</span>
       <span className="text-[14px] font-semibold text-sky-soft/80">
-        {pideExcel ? 'Junto con tu Excel, para los precios (solo la primera vez).' : 'Toca o arrástralo aquí.'}
+        El "USO TOTAL" del PayPos. Toca o arrástralo aquí.
       </span>
       {error && <span className="rounded-full bg-warn px-3 py-1 text-[13px] font-bold text-abyss">{error}</span>}
       <input
