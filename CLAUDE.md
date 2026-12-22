@@ -57,4 +57,10 @@ pública de Supabase va en la página; lo demás en secretos de Supabase.
   Pacha → "Depositar a MAMA"; en MAMA/Parthium → "Depositar a Pacha"), borde de abajo cortado, y saldo final de Pacha Sunset (centrado). Sin lista de mesas en el ticket.
   Combo y cuenta: mismo tamaño y un solo color (pedido del dueño).
   Animaciones: usar `gsap.fromTo`/`gsap.set` (con `from` las entradas quedaban a medias).
-- Falta: usuarios y roles, Supabase, Ventas, Personal, Extras, informe.
+- Hecho: Caja de la noche (sábado → Ventas, `Caja.jsx`, `lib/caja/calculo.js`) =
+  "visor en bento grid" (el dueño lo eligió entre 3 ideas; rechazó copiar el estilo de
+  Mesas). 6 tarjetas: visor oscuro con total de ventas y destinos (efectivo a entregar
+  = efectivo + cover + guardarropía; tarjetas al banco; QR a la cuenta) + 5 tarjetas de
+  vidrio con montos grandes que se escriben ahí; la activa se hunde (neumorphism);
+  Enviar con relieve. Igual que las hojas "Ingresos x venta"/"Mov efectivo" del Excel.
+- Falta: usuarios y roles, Supabase, Personal, Extras, informe.

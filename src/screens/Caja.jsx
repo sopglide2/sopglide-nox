@@ -14,6 +14,11 @@ const LUGAR = {
   cover: 'md:col-span-2 md:col-start-1 md:row-start-3',
   guardarropia: 'md:col-start-3 md:row-start-3',
 }
+const TAM = {
+  efectivo: 'h-[72px] text-[60px] md:h-[110px] md:text-[100px]',
+  cover: 'h-[52px] text-[40px] md:h-[110px] md:text-[100px]',
+}
+const TAM_CHICA = 'h-[52px] text-[40px] md:h-[80px] md:text-[64px]'
 const SUB = { efectivo: 'Cajas', tarjeta: 'POS', qr: 'Cajas', cover: 'Puerta', guardarropia: 'Puerta' }
 
 const VIDRIO = 'bg-[linear-gradient(150deg,rgb(255_255_255/0.72),rgb(255_255_255/0.32))] shadow-[inset_0_1px_0_rgb(255_255_255/0.9),0_24px_44px_-28px_rgb(3_60_110/0.45)] ring-1 ring-white/70'
@@ -81,11 +86,10 @@ export default function Caja({ fecha, onCerrar, onEnviado }) {
                 className={cn('flex min-h-[124px] cursor-text flex-col rounded-[28px] p-4 transition-[box-shadow,background] duration-300 md:min-h-0 md:rounded-[32px] md:p-5',
                   act ? 'bg-[#cfe8f7] ' + HUNDIDO : VIDRIO, LUGAR[c.id])}>
                 <span className="flex items-baseline justify-between">
-                  <b className="text-[15px] font-black text-ocean md:text-[17px]">{c.nombre}</b>
+                  <b className="text-[15px] font-black text-ocean md:text-[17px]">{c.nombre} <span className="font-bold text-ocean/50">· Bs.</span></b>
                   <span className="hidden text-[11px] font-bold tracking-[0.08em] text-ocean/50 uppercase md:inline">{SUB[c.id]}</span>
                 </span>
-                <span className="mt-auto flex items-baseline gap-1.5">
-                  <span className="text-[15px] font-bold text-slate-400">Bs.</span>
+                <span className="mt-auto flex items-baseline">
                   <input
                     inputMode="numeric"
                     enterKeyHint="next"
@@ -95,7 +99,7 @@ export default function Caja({ fecha, onCerrar, onEnviado }) {
                     onFocus={() => setActivo(c.id)}
                     onBlur={() => setActivo(null)}
                     onChange={(e) => poner(c.id, e.target.value)}
-                    className={cn('h-12 w-full min-w-0 bg-transparent text-[34px] font-black tracking-[-0.05em] outline-none placeholder:text-ink/15 tabular md:text-[42px]', act ? 'text-ocean' : 'text-ink')}
+                    className={cn('w-full min-w-0 bg-transparent leading-none font-black tracking-[-0.06em] outline-none placeholder:text-ink/15 tabular', TAM[c.id] ?? TAM_CHICA, act ? 'text-ocean' : 'text-ink')}
                   />
                 </span>
               </label>
