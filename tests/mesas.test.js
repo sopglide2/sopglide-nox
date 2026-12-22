@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { calcularMesas, estado, diferencia, pagado, faltan, migrar } from '../src/lib/mesas/calculo.js'
+import { calcularMesas, estado, diferencia, pagado, faltan, migrar, comboPorMonto } from '../src/lib/mesas/calculo.js'
 
 // Nombres inventados: los clientes reales no van en el repositorio.
 const M = (area, numero, combo, pagos, resto = null, cliente = 'Ana') => ({ area, numero, combo, cliente, pagos, resto })
@@ -56,4 +56,23 @@ test('lee lo guardado con el formato anterior', () => {
   ] })
   assert.deepEqual(Object.keys(m), ['pacha-2'])
   assert.equal(pagado(m['pacha-2']), 980)
+})
+
+test('formato simple de una fila: monto, cuenta, combo y titular', () => {
+  const r = calcularMesas({
+    'pacha-2': { area: 'pacha', numero: 2, monto: 980, cuenta: 'ps', combo: 'cumple', cliente: 'Ana' },
+    'pacha-3': { area: 'pacha', numero: 3, monto: '1300', combo: 'pm', cliente: 'Luis' },
+    'lounge-1': { area: 'lounge', numero: 1, monto: 700, cuenta: 'parthium', combo: 'jager', cliente: 'Rosa' },
+    'vip-1': { area: 'vip', numero: 1, monto: '', combo: null, cliente: '' },
+  })
+  assert.equal(r.cobrado, 2980)
+  assert.deepEqual(r.porCuenta, { ps: 2280, parthium: 700, mama: 0 })
+  assert.equal(r.aMama, 650)
+  assert.equal(r.ocupadas, 3)
+})
+
+test('combo según el monto', () => {
+  assert.equal(comboPorMonto(980), 'cumple')
+  assert.equal(comboPorMonto('1300'), 'pm')
+  assert.equal(comboPorMonto(880), null)
 })

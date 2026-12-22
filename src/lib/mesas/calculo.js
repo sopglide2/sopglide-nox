@@ -1,12 +1,18 @@
 // Cuadre de la preventa, como lo haría el contador:
 // cobrado por cuenta y área, lo que falta cobrar, comisiones y el 50% de Pachamama.
-import { AREAS, CUENTAS, combo as comboDe } from './catalogo.js'
+import { AREAS, CUENTAS, COMBOS, combo as comboDe } from './catalogo.js'
 
 const r2 = (n) => Math.round(n * 100) / 100
 const num = (x) => Number(x) || 0
 
+/** Pagos de una mesa: formato simple { monto, cuenta } o lista { pagos: [...] }. */
+export const pagosDe = (m) => (m?.pagos ? m.pagos : m?.monto ? [{ monto: m.monto, cuenta: m.cuenta || 'ps' }] : [])
+
 /** Suma de los pagos de una mesa. */
-export const pagado = (m) => r2((m?.pagos ?? []).reduce((s, p) => s + num(p.monto), 0))
+export const pagado = (m) => r2(pagosDe(m).reduce((s, p) => s + num(p.monto), 0))
+
+/** Combo que corresponde a un monto exacto (980 → Cumpleañero, 1300 → Pachamama…). */
+export const comboPorMonto = (monto) => COMBOS.find((c) => c.precio === num(monto) && c.id !== 'pmcumple')?.id ?? null
 
 /** Precio del combo elegido (o null). */
 export const precio = (m) => comboDe(m?.combo)?.precio ?? null
@@ -50,7 +56,7 @@ export function calcularMesas(mesas) {
   let cobrado = 0, pachamama = 0, aMama = 0, aSunset = 0, porCobrar = 0, comision = 0, sinResolver = 0
   for (const m of lista) {
     const pm = !!comboDe(m.combo)?.pm
-    for (const p of m.pagos) {
+    for (const p of pagosDe(m)) {
       const monto = num(p.monto)
       const c = p.cuenta || 'ps'
       cobrado += monto

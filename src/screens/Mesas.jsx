@@ -3,162 +3,132 @@ import { gsap, useGSAP, prefersReducedMotion } from '@/lib/gsap'
 import { cn } from '@/lib/cn'
 import { bs } from '@/lib/formato'
 import { clave as claveFecha, MESES } from '@/lib/fechas'
-import { AREAS, CUENTAS, llaveMesa } from '@/lib/mesas/catalogo'
+import { AREAS, llaveMesa } from '@/lib/mesas/catalogo'
 import { calcularMesas, pagado, migrar } from '@/lib/mesas/calculo'
 import { cargarMesas, guardarMesas } from '@/lib/mesas/guardado'
-import CountUp from '@/components/ui/CountUp'
-import MesaPlano from '@/components/mesas/MesaPlano'
-import EditarMesa from '@/components/mesas/EditarMesa'
+import FilaMesa from '@/components/mesas/FilaMesa'
+import Ticket from '@/components/mesas/Ticket'
 
-const LEYENDA = [
-  ['bg-sky', 'Pagada'],
-  ['bg-warn', 'Falta'],
-  ['border-2 border-dashed border-warn', 'Después'],
-  ['bg-white', 'Comisión'],
-]
-
-/** Parte "Preventa de mesas": cada área es un plano; se toca una mesa y se carga su pago. */
+/** Parte "Preventa de mesas": libro con todas las mesas y un ticket que suma solo. */
 export default function Mesas({ fecha, onCerrar, onEnviado }) {
   const llave = claveFecha(fecha)
   const scope = useRef(null)
+  const libro = useRef(null)
   const guardado = useMemo(() => cargarMesas(llave), [llave])
   const [mesas, setMesas] = useState(() => migrar(guardado))
   const [enviado, setEnviado] = useState(guardado?.enviado ?? false)
-  const [areaId, setAreaId] = useState(AREAS[0].id)
-  const [abierta, setAbierta] = useState(null)
-  const [recien, setRecien] = useState(null)
+  const [activa, setActiva] = useState(null)
+  const [areaVista, setAreaVista] = useState('todas')
 
   const r = useMemo(() => calcularMesas(mesas), [mesas])
-  const area = AREAS.find((a) => a.id === areaId)
-
-  const guardarTodo = (sig, env = false) => { setMesas(sig); setEnviado(env); guardarMesas(llave, { mesas: sig, enviado: env }) }
+  const orden = useMemo(() => Object.fromEntries(AREAS.map((a, i) => [a.id, i])), [])
+  const lineas = useMemo(
+    () => Object.entries(mesas)
+      .filter(([, m]) => pagado(m) > 0)
+      .map(([k, m]) => ({ ...m, llave: k }))
+      .sort((a, b) => orden[a.area] - orden[b.area] || a.numero - b.numero),
+    [mesas, orden],
+  )
+  const fechaTexto = `Sáb ${fecha.getDate()} ${MESES[fecha.getMonth()].slice(0, 3)}`
 
   useGSAP(() => {
     if (prefersReducedMotion()) return
-    gsap.fromTo('[data-capa]', { yPercent: 5, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.55, ease: 'expo.out' })
+    gsap.fromTo('[data-capa]', { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: 'expo.out', stagger: 0.08 })
   }, { scope })
 
-  // Al cambiar de área las mesas "se acomodan" en el plano
-  useGSAP(() => {
-    if (prefersReducedMotion()) return
-    gsap.fromTo('[data-mesa-plano]', { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, stagger: { each: 0.025, from: 'start' }, ease: 'back.out(1.6)' })
-  }, { scope, dependencies: [areaId] })
-
-  useGSAP(() => {
-    if (prefersReducedMotion() || !recien) return
-    setRecien(null)
-    const el = scope.current.querySelector(`[data-llave="${recien}"] [data-mesa-plano]`)
-    if (el) gsap.fromTo(el, { scale: 1.25 }, { scale: 1, duration: 0.7, ease: 'elastic.out(1,0.45)' })
-  }, { scope, dependencies: [recien] })
-
-  const abrir = (numero) => {
+  const cambiar = (areaId, numero, cambios) => {
     const k = llaveMesa(areaId, numero)
-    setAbierta(mesas[k] ?? { area: areaId, numero, combo: null, cliente: '', pagos: [], resto: null })
+    setMesas((prev) => {
+      const actual = prev[k] ?? { area: areaId, numero, monto: '', combo: null, cliente: '', cuenta: 'ps' }
+      const { pagos, ...resto } = actual // las filas nuevas guardan un solo pago
+      const sig = { ...prev, [k]: { ...resto, ...(pagos && !('monto' in cambios) ? { monto: String(pagos.reduce((s, p) => s + Number(p.monto || 0), 0)), cuenta: pagos[0]?.cuenta } : {}), ...cambios } }
+      guardarMesas(llave, { mesas: sig, enviado: false })
+      return sig
+    })
+    setEnviado(false)
   }
-  const guardarMesa = (m) => {
-    const k = llaveMesa(m.area, m.numero)
-    guardarTodo({ ...mesas, [k]: m })
-    setAbierta(null); setRecien(k)
-  }
-  const liberar = (m) => {
-    const sig = { ...mesas }
-    delete sig[llaveMesa(m.area, m.numero)]
-    guardarTodo(sig); setAbierta(null)
-  }
-  const enviar = () => { guardarTodo(mesas, true); onEnviado?.() }
 
-  const ocupadasDe = (a) => Array.from({ length: a.mesas }, (_, i) => mesas[llaveMesa(a.id, i + 1)]).filter((m) => pagado(m) > 0).length
+  const irA = (id) => {
+    setAreaVista(id)
+    const caja = libro.current
+    const destino = id === 'todas' ? 0 : caja.querySelector(`[data-area="${id}"]`)?.offsetTop - 8
+    caja.scrollTo({ top: destino, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
+  }
+
+  const enviar = () => { setEnviado(true); guardarMesas(llave, { mesas, enviado: true }); onEnviado?.() }
 
   return (
-    <div ref={scope} className="fixed inset-0 z-[60] flex flex-col bg-[radial-gradient(120%_60%_at_50%_0%,#174f80,transparent_60%),linear-gradient(180deg,#0b2c4c,#071526_70%)]">
-      <div data-capa className="mx-auto flex min-h-0 w-full max-w-[980px] flex-1 flex-col px-4 pt-[max(12px,env(safe-area-inset-top))] md:px-8 md:pt-5">
-        <div className="flex shrink-0 items-center justify-between gap-3 text-white">
-          <button type="button" onClick={onCerrar} className="h-11 pr-2 text-[15px] font-bold text-white/80">‹ Sáb {fecha.getDate()} {MESES[fecha.getMonth()].slice(0, 3)}</button>
-          <button type="button" onClick={enviar} disabled={enviado || !r.ocupadas}
-            className={cn('h-11 rounded-[14px] px-5 text-[15px] font-black transition-colors', enviado ? 'bg-white/10 text-sky-soft ring-1 ring-white/15' : 'bg-sky text-abyss disabled:opacity-40')}>
-            {enviado ? '✓ Enviado' : 'Enviar'}
-          </button>
+    <div ref={scope} className="fixed inset-0 z-[60] flex flex-col bg-[radial-gradient(80%_60%_at_100%_0%,#7dd3fc,transparent_60%),linear-gradient(160deg,#eaf6fd,#cfeafb)] text-ink">
+      <div className="mx-auto flex min-h-0 w-full max-w-[1240px] flex-1 flex-col px-3 pt-[max(10px,env(safe-area-inset-top))] md:px-6 md:pt-4">
+        <div className="flex shrink-0 items-center justify-between">
+          <button type="button" onClick={onCerrar} className="h-11 pr-3 text-[15px] font-bold text-ocean">‹ {fechaTexto}</button>
+          <span className="text-[13px] font-black tracking-[0.18em] text-ocean/70">MESAS</span>
         </div>
 
-        {/* Cuadre del contador */}
-        <div className="mt-1 shrink-0 rounded-[26px] bg-white/[0.06] p-4 ring-1 ring-white/10 md:p-5">
-          <div className="flex items-end justify-between gap-3">
-            <div>
-              <p className="text-[12px] font-extrabold tracking-[0.12em] text-sky-soft">COBRADO</p>
-              <CountUp value={r.cobrado} prefix="Bs. " className="block text-[34px] leading-none font-black tracking-[-0.05em] text-white md:text-[44px]" />
+        <div className="mt-1 grid min-h-0 flex-1 gap-5 md:grid-cols-[minmax(0,1fr)_330px]">
+          {/* Libro */}
+          <div data-capa className="flex min-h-0 flex-col overflow-hidden rounded-[28px] bg-white shadow-[0_40px_70px_-40px_rgb(3_60_110/0.55)] md:rounded-[34px]">
+            <div className="flex shrink-0 gap-1.5 overflow-x-auto px-3 pt-3 pb-2 [scrollbar-width:none] md:px-5 md:pt-5" data-lenis-prevent>
+              {[{ id: 'todas', nombre: 'Todas' }, ...AREAS].map((a) => (
+                <button key={a.id} type="button" onClick={() => irA(a.id)}
+                  className={cn('h-11 shrink-0 rounded-full px-4 text-[14px] font-extrabold transition-colors',
+                    areaVista === a.id ? 'bg-abyss text-white' : 'bg-sky-50 text-ocean')}>
+                  {a.nombre}
+                </button>
+              ))}
             </div>
-            <p className="pb-1 text-[13px] font-bold text-white/60 tabular">{r.ocupadas} mesas</p>
-          </div>
-          <div className="mt-3 grid grid-cols-3 gap-2">
-            {[
-              ['Por cobrar', r.porCobrar, r.porCobrar > 0 && 'text-warn'],
-              ['Comisión', r.comision, null],
-              ['50% MAMA', r.mama, 'text-sky-soft'],
-            ].map(([t, v, c]) => (
-              <div key={t} className="rounded-[16px] bg-abyss/40 px-3 py-2">
-                <p className="truncate text-[11px] font-bold text-white/55">{t}</p>
-                <p className={cn('text-[16px] font-black text-white tabular md:text-[19px]', c)}>{bs(v)}</p>
-              </div>
-            ))}
-          </div>
-          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px] font-semibold text-white/60 tabular">
-            {CUENTAS.map((c) => (
-              <span key={c.id}>{c.corto} <b className="text-white">{bs(r.porCuenta[c.id] ?? 0)}</b></span>
-            ))}
-            {r.sinResolver > 0 && <span className="text-warn">{r.sinResolver} sin resolver</span>}
-          </div>
-        </div>
 
-        {/* Áreas */}
-        <div className="-mx-4 mt-3 flex shrink-0 gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:px-0" data-lenis-prevent>
-          {AREAS.map((a) => {
-            const oc = ocupadasDe(a)
-            const activa = a.id === areaId
-            return (
-              <button key={a.id} type="button" onClick={() => setAreaId(a.id)}
-                className={cn('flex h-12 shrink-0 items-center gap-2 rounded-full pr-2 pl-4 text-[15px] font-black transition-colors',
-                  activa ? 'bg-white text-abyss shadow-[0_10px_24px_-12px_rgb(255_255_255/0.7)]' : 'bg-white/[0.06] text-white/75 ring-1 ring-white/10')}>
-                {a.nombre}
-                <span className={cn('grid h-8 min-w-8 place-items-center rounded-full px-2 text-[12px] tabular', activa ? 'bg-abyss text-sky-soft' : oc ? 'bg-sky/20 text-sky-soft' : 'bg-white/5 text-white/40')}>
-                  {oc}/{a.mesas}
-                </span>
-              </button>
-            )
-          })}
-        </div>
-
-        {/* Plano */}
-        <div className="mt-2 min-h-0 flex-1 overflow-y-auto pb-3" data-lenis-prevent>
-          <div className="rounded-[28px] bg-[radial-gradient(90%_70%_at_50%_0%,rgb(56_189_248/0.10),transparent_70%)] p-3 ring-1 ring-white/[0.07] md:p-5">
-            <div className="mb-2 flex items-center justify-between px-1">
-              <span className="text-[12px] font-extrabold tracking-[0.12em] text-white/45 uppercase">{area.nombre}</span>
-              <span className="text-[15px] font-black text-sky-soft tabular">{bs(r.porArea[area.id] ?? 0)}</span>
-            </div>
-            <div key={areaId} className="grid grid-cols-4 gap-x-1 gap-y-2 sm:grid-cols-5 md:grid-cols-7">
-              {Array.from({ length: area.mesas }, (_, i) => {
-                const n = i + 1
-                const k = llaveMesa(area.id, n)
-                return (
-                  <div key={k} data-llave={k}>
-                    <MesaPlano numero={n} mesa={mesas[k]} onClick={() => abrir(n)} />
+            <div ref={libro} className="relative min-h-0 flex-1 overflow-y-auto px-2 pb-40 md:px-4 md:pb-8" data-lenis-prevent>
+              {AREAS.map((a) => (
+                <section key={a.id} data-area={a.id} className="pt-3">
+                  <div className="mb-1 flex items-center gap-3 px-2">
+                    <b className="text-[13px] font-black tracking-[0.16em] text-ocean uppercase">{a.nombre}</b>
+                    <i className="h-px flex-1 bg-slate-200" />
+                    <span className="text-[13px] font-bold text-slate-400 tabular">{bs(r.porArea[a.id] ?? 0)}</span>
                   </div>
-                )
-              })}
+                  {Array.from({ length: a.mesas }, (_, i) => {
+                    const n = i + 1
+                    const k = llaveMesa(a.id, n)
+                    return (
+                      <FilaMesa key={k} numero={n} mesa={mesas[k]} activa={activa === k}
+                        onActivar={() => setActiva(k)} onCambiar={(c) => cambiar(a.id, n, c)} />
+                    )
+                  })}
+                </section>
+              ))}
             </div>
           </div>
-          <div className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1">
-            {LEYENDA.map(([c, t]) => (
-              <span key={t} className="flex items-center gap-1.5 text-[12px] font-semibold text-white/55">
-                <span className={cn('h-2.5 w-2.5 rounded-full', c)} />{t}
-              </span>
-            ))}
-          </div>
+
+          {/* Ticket: al lado en iPad */}
+          <Ticket className="hidden self-start md:block" lineas={lineas} r={r} fecha={fechaTexto} enviado={enviado} onEnviar={enviar} />
         </div>
       </div>
 
-      {abierta && (
-        <EditarMesa key={`${abierta.area}-${abierta.numero}`} mesa={abierta} onGuardar={guardarMesa} onLiberar={() => liberar(abierta)} onCerrar={() => setAbierta(null)} />
-      )}
+      {/* Celular: el ticket asoma abajo con el total */}
+      <TicketCelular lineas={lineas} r={r} fecha={fechaTexto} enviado={enviado} onEnviar={enviar} />
+    </div>
+  )
+}
+
+function TicketCelular(props) {
+  const [abierto, setAbierto] = useState(false)
+  const scope = useRef(null)
+  const primera = useRef(true)
+  useGSAP(() => {
+    const y = abierto ? 0 : 110
+    if (primera.current || prefersReducedMotion()) { primera.current = false; gsap.set('[data-cinta]', { yPercent: y, autoAlpha: abierto ? 1 : 0 }); return }
+    gsap.to('[data-cinta]', { yPercent: y, autoAlpha: 1, duration: 0.55, ease: 'expo.out', onComplete: () => !abierto && gsap.set('[data-cinta]', { autoAlpha: 0 }) })
+  }, { scope, dependencies: [abierto] })
+  return (
+    <div ref={scope} className="pointer-events-none fixed inset-x-0 bottom-0 z-[61] px-3 pb-[max(10px,env(safe-area-inset-bottom))] md:hidden">
+      <div data-cinta className="pointer-events-auto invisible">
+        <Ticket {...props} />
+      </div>
+      <button type="button" onClick={() => setAbierto((v) => !v)}
+        className="pointer-events-auto relative mt-2 flex h-14 w-full items-center justify-between rounded-[18px] bg-abyss px-5 text-white shadow-[0_20px_40px_-16px_rgb(7_16_28/0.7)]">
+        <span className="text-[13px] font-black tracking-[0.14em] text-sky-soft">{abierto ? 'CERRAR' : 'TICKET'}</span>
+        <b className="text-[22px] font-black tracking-[-0.03em] tabular">{bs(props.r.cobrado)}</b>
+      </button>
     </div>
   )
 }

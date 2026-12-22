@@ -48,11 +48,11 @@ pública de Supabase va en la página; lo demás en secretos de Supabase.
   (el dueño lo sabe). "Editar precios" guarda cambios en el equipo. Los Camel van juntos en "Pago Camel". En las partes no van nombres
   de personas, solo el nombre de la parte. Sin almacén/stock (el dueño no lo necesita).
   Datos de cada noche guardados en el equipo (localStorage) hasta tener Supabase.
-- Hecho: Mesas (sábado → Mesas), SIN voz (el dueño la descartó: no funcionó en su
-  iPad). Cada área es un plano de mesas redondas (`MesaPlano.jsx`); se toca una mesa
-  y en la hoja (`EditarMesa.jsx`) se elige combo (los de Jarvis, `COMBOS`), uno o
-  varios pagos con su cuenta, nombre y, si entró menos que el combo, "Paga después"
-  o "Comisión". Arriba el cuadre del contador (`calculo.js`): cobrado, por cobrar,
-  comisión, 50% MAMA (en Sunset pasa a MAMA; en otra cuenta vuelve a Sunset) y por cuenta.
-  Animaciones: usar `gsap.fromTo` (con `from` las entradas quedaban a medias).
+- Hecho: Mesas (sábado → Mesas) = "libro con ticket" (el dueño lo eligió entre 3
+  ideas; rechazó voz, modales y el plano oscuro). Sin ventanas: todas las áreas y
+  mesas en una lista (`FilaMesa.jsx`); en la fila se escribe monto, se elige combo
+  (se deduce del monto si no se eligió) y titular; cuenta Sunset por defecto con
+  botón ⇄. Sin comisiones. Al lado (iPad) o abajo (celular, botón TICKET) un ticket
+  (`Ticket.jsx`) que suma solo: total, 50% Pachamama → MAMA y por cuenta (`calculo.js`).
+  Animaciones: usar `gsap.fromTo`/`gsap.set` (con `from` las entradas quedaban a medias).
 - Falta: usuarios y roles, Supabase, Ventas, Personal, Extras, informe.
