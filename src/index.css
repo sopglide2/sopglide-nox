@@ -41,12 +41,12 @@
       linear-gradient(180deg, #4fb8ea 0%, #1f8fd0 45%, #0b5f93 100%);
   }
   html[data-fondo="noche"] body {
-    background-color: #050b14;
+    background-color: #071526;
     background-image:
-      radial-gradient(45rem 30rem at 5% -10%, rgb(56 189 248 / 0.35), transparent 60%),
-      radial-gradient(40rem 30rem at 100% 0%, rgb(14 165 233 / 0.22), transparent 60%),
-      radial-gradient(50rem 36rem at 50% 120%, rgb(3 105 161 / 0.35), transparent 60%),
-      linear-gradient(180deg, #08131f, #04080f);
+      radial-gradient(55rem 34rem at 0% -10%, rgb(56 189 248 / 0.55), transparent 62%),
+      radial-gradient(45rem 32rem at 100% 5%, rgb(14 165 233 / 0.40), transparent 62%),
+      radial-gradient(60rem 40rem at 50% 120%, rgb(2 132 199 / 0.45), transparent 62%),
+      linear-gradient(165deg, #12406a 0%, #0b2c4c 40%, #08192d 75%, #061221 100%);
   }
   html[data-fondo="hielo"] body {
     background-color: #dbe9f3;

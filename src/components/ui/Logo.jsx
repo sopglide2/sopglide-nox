@@ -1,12 +1,12 @@
 import { cn } from '@/lib/cn'
 import { asset } from '@/lib/asset'
 
-/** Logo de Pacha completo: la llama y el texto PACHA juntos (en blanco). */
+/** Logo de Pacha completo: la llama con el texto PACHA debajo (en blanco). */
 export default function PachaLogo({ className }) {
   return (
-    <div className={cn('flex items-center gap-2', className)} aria-label="Pacha Bolivian Sunsets" role="img">
-      <img src={asset('img/llama.webp')} alt="" className="h-14 w-auto drop-shadow-[0_6px_14px_rgb(0_0_0/0.25)] md:h-[72px]" />
-      <img src={asset('img/pacha.webp')} alt="" className="h-9 w-auto drop-shadow-[0_6px_14px_rgb(0_0_0/0.25)] md:h-12" />
+    <div className={cn('flex flex-col items-center gap-1', className)} aria-label="Pacha Bolivian Sunsets" role="img">
+      <img src={asset('img/llama.webp')} alt="" className="h-14 w-auto drop-shadow-[0_6px_14px_rgb(0_0_0/0.3)] md:h-[72px]" />
+      <img src={asset('img/pacha.webp')} alt="" className="h-6 w-auto drop-shadow-[0_6px_14px_rgb(0_0_0/0.3)] md:h-8" />
     </div>
   )
 }

@@ -10,7 +10,7 @@ const FONDOS = ['cielo', 'noche', 'hielo']
 const pedido = new URLSearchParams(location.search).get('fondo')
 if (FONDOS.includes(pedido)) localStorage.setItem('nox-fondo', pedido)
 const fondo = localStorage.getItem('nox-fondo')
-document.documentElement.dataset.fondo = FONDOS.includes(fondo) ? fondo : 'cielo'
+document.documentElement.dataset.fondo = FONDOS.includes(fondo) ? fondo : 'noche'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
