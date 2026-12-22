@@ -1,0 +1,24 @@
+// Áreas, cuentas y combos de la preventa de mesas de Pacha Sunset.
+
+export const AREAS = [
+  { id: 'pacha', nombre: 'Pacha', mesas: 10, dichos: ['pacha', 'pacha'] },
+  { id: 'parrales', nombre: 'Parrales', mesas: 19, dichos: ['parrales', 'parral', 'parrale', 'barcelo', 'barcelos'] },
+  { id: 'lounge', nombre: 'Lounge', mesas: 11, dichos: ['lounge', 'lounch', 'lonch', 'launch', 'lauch', 'lonje', 'lounges', 'launge'] },
+  { id: 'camel', nombre: 'Camel', mesas: 3, dichos: ['camel', 'kamel', 'camell'] },
+  { id: 'cholet', nombre: 'Cholet', mesas: 13, dichos: ['cholet', 'chole', 'chalet', 'cholett', 'sholet', 'yolet'] },
+  { id: 'vip', nombre: 'VIP', mesas: 8, dichos: ['vip', 'bip', 'vi', 'v i p', 'uve i pe'] },
+  { id: 'extra', nombre: 'Extra', mesas: 9, dichos: ['extra', 'extras'] },
+]
+
+export const CUENTAS = [
+  { id: 'ps', nombre: 'Pacha Sunset', corto: 'Sunset' },
+  { id: 'parthium', nombre: 'Parthium', corto: 'Parthium' },
+  { id: 'mama', nombre: 'MAMA', corto: 'MAMA' },
+]
+
+/** Precio del combo Pachamama. Con comisión también entra como 1200, 1000 o 900. */
+export const PACHAMAMA = 1300
+
+export const area = (id) => AREAS.find((a) => a.id === id)
+export const cuenta = (id) => CUENTAS.find((c) => c.id === id)
+export const nombreMesa = (m) => `${area(m.area)?.nombre ?? m.area}${m.numero ? ' ' + m.numero : ''}`
