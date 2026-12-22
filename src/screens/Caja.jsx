@@ -1,12 +1,26 @@
 import { useRef, useState } from 'react'
 import { gsap, useGSAP, prefersReducedMotion } from '@/lib/gsap'
 import { cn } from '@/lib/cn'
-import { bs } from '@/lib/formato'
 import { clave as claveFecha, MESES } from '@/lib/fechas'
-import { CAMPOS, GRUPOS, calcularCaja, cargarCaja, guardarCaja } from '@/lib/caja/calculo'
-import TicketCaja from '@/components/caja/TicketCaja'
+import { CAMPOS, calcularCaja, cargarCaja, guardarCaja } from '@/lib/caja/calculo'
 
-/** Parte "Caja de la noche": 5 montos y un ticket que suma solo. */
+const miles = (n) => Math.round(n).toLocaleString('es-BO')
+
+// Lugar de cada tarjeta en el bento (celular 2 columnas · iPad 4 columnas)
+const LUGAR = {
+  efectivo: 'col-span-2 md:col-start-3 md:row-start-1',
+  qr: 'md:col-start-3 md:row-start-2',
+  tarjeta: 'md:col-start-4 md:row-start-2',
+  cover: 'md:col-span-2 md:col-start-1 md:row-start-3',
+  guardarropia: 'md:col-start-3 md:row-start-3',
+}
+const SUB = { efectivo: 'Cajas', tarjeta: 'POS', qr: 'Cajas', cover: 'Puerta', guardarropia: 'Puerta' }
+
+const VIDRIO = 'bg-[linear-gradient(150deg,rgb(255_255_255/0.72),rgb(255_255_255/0.32))] shadow-[inset_0_1px_0_rgb(255_255_255/0.9),0_24px_44px_-28px_rgb(3_60_110/0.45)] ring-1 ring-white/70'
+const RELIEVE = 'shadow-[10px_10px_22px_#9cc4de,-10px_-10px_22px_#f7fcff]'
+const HUNDIDO = 'shadow-[inset_6px_6px_12px_#a9cde4,inset_-6px_-6px_12px_#f4fbff]'
+
+/** Parte "Caja de la noche": visor con el total y 5 montos en un bento. */
 export default function Caja({ fecha, onCerrar, onEnviado }) {
   const llave = claveFecha(fecha)
   const scope = useRef(null)
@@ -19,8 +33,13 @@ export default function Caja({ fecha, onCerrar, onEnviado }) {
 
   useGSAP(() => {
     if (prefersReducedMotion()) return
-    gsap.fromTo('[data-capa]', { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: 'expo.out', stagger: 0.08 })
+    gsap.fromTo('[data-tile]', { y: 26, opacity: 0, scale: 0.97 }, { y: 0, opacity: 1, scale: 1, duration: 0.7, ease: 'expo.out', stagger: 0.06 })
   }, { scope })
+
+  useGSAP(() => {
+    if (prefersReducedMotion()) return
+    gsap.fromTo('[data-total]', { scale: 1.04 }, { scale: 1, duration: 0.5, ease: 'expo.out' })
+  }, { scope, dependencies: [r.total] })
 
   const poner = (id, v) => {
     const sig = { ...montos, [id]: v.replace(/[^\d]/g, '') }
@@ -28,80 +47,69 @@ export default function Caja({ fecha, onCerrar, onEnviado }) {
     guardarCaja(llave, { montos: sig, enviado: false })
   }
   const enviar = () => { setEnviado(true); guardarCaja(llave, { montos, enviado: true }); onEnviado?.() }
-  const props = { montos, r, fecha: fechaTexto, enviado, onEnviar: enviar }
 
   return (
-    <div ref={scope} className="fixed inset-0 z-[60] flex flex-col bg-[radial-gradient(80%_60%_at_100%_0%,#7dd3fc,transparent_60%),linear-gradient(160deg,#eaf6fd,#cfeafb)] text-ink">
-      <div className="mx-auto flex min-h-0 w-full max-w-[1240px] flex-1 flex-col px-3 pt-[max(10px,env(safe-area-inset-top))] md:px-6 md:pt-4">
+    <div ref={scope} className="fixed inset-0 z-[60] overflow-y-auto bg-[radial-gradient(70%_55%_at_100%_0%,#93d8fb,transparent_60%),radial-gradient(60%_50%_at_0%_100%,#b9e3f8,transparent_60%),linear-gradient(160deg,#dcf0fb,#c4e4f6)] text-ink md:overflow-hidden" data-lenis-prevent>
+      <div className="mx-auto flex min-h-full w-full max-w-[1240px] flex-col px-3 pt-[max(10px,env(safe-area-inset-top))] pb-6 md:h-full md:px-6 md:pt-4">
         <div className="flex shrink-0 items-center justify-between">
           <button type="button" onClick={onCerrar} className="h-11 pr-3 text-[15px] font-bold text-ocean">‹ {fechaTexto}</button>
           <span className="text-[13px] font-black tracking-[0.18em] text-ocean/70">CAJA</span>
         </div>
 
-        <div className="mt-1 grid min-h-0 flex-1 gap-5 md:grid-cols-[minmax(0,1fr)_330px]">
-          <div data-capa className="min-h-0 overflow-y-auto rounded-[28px] bg-white px-3 pt-2 pb-40 shadow-[0_40px_70px_-40px_rgb(3_60_110/0.55)] md:rounded-[34px] md:px-5 md:pb-6" data-lenis-prevent>
-            {GRUPOS.map((g) => (
-              <section key={g.id} className="pt-3">
-                <div className="mb-1 flex items-center gap-3 px-2">
-                  <b className="text-[13px] font-black tracking-[0.16em] text-ocean uppercase">{g.nombre}</b>
-                  <i className="h-px flex-1 bg-slate-200" />
+        <div className="mt-2 grid flex-1 grid-cols-2 gap-3 md:min-h-0 md:grid-cols-4 md:grid-rows-3 md:gap-4">
+          {/* Visor */}
+          <div data-tile className="relative col-span-2 flex min-h-[230px] flex-col overflow-hidden rounded-[30px] bg-[radial-gradient(70%_90%_at_85%_0%,#0e4f86,transparent_60%),linear-gradient(140deg,#0c2a4a,#061221)] p-5 text-white shadow-[0_34px_60px_-30px_rgb(3_30_60/0.8)] md:row-span-2 md:rounded-[36px] md:p-7">
+            <p className="text-[12px] font-black tracking-[0.2em] text-sky-soft">TOTAL VENTAS</p>
+            <p data-total className="mt-2 origin-left text-[64px] leading-none font-black tracking-[-0.06em] tabular md:mt-6 md:text-[124px]">
+              <span className="mr-2 text-[24px] tracking-normal text-sky-soft md:text-[32px]">Bs.</span>{miles(r.total)}
+            </p>
+            <div className="mt-auto grid grid-cols-3 gap-3 border-t border-white/10 pt-4">
+              {[['Efectivo a entregar', r.efectivo], ['Tarjetas al banco', r.tarjeta], ['QR a la cuenta', r.qr]].map(([t, v]) => (
+                <div key={t}>
+                  <p className="text-[11px] leading-tight font-bold text-sky-200 md:text-[12px]">{t}</p>
+                  <p className="mt-0.5 text-[20px] font-black tracking-[-0.03em] tabular md:text-[26px]">{miles(v)}</p>
                 </div>
-                {CAMPOS.filter((c) => c.grupo === g.id).map((c) => {
-                  const v = montos[c.id] ?? ''
-                  const lleno = Number(v) > 0
-                  const act = activo === c.id
-                  return (
-                    <label key={c.id}
-                      className={cn('flex cursor-text items-center gap-3 rounded-[18px] px-3 transition-colors md:gap-5 md:px-4',
-                        act ? 'bg-[linear-gradient(90deg,#e0f2fe,#f0f9ff)] py-3 shadow-[inset_0_0_0_2px_#38bdf8]' : 'border-b border-slate-100 py-2.5')}>
-                      <span className={cn('w-28 shrink-0 text-[17px] font-black md:w-40 md:text-[20px]', lleno || act ? 'text-ocean' : 'text-slate-400')}>{c.nombre}</span>
-                      <span className="ml-auto flex items-baseline gap-1.5">
-                        <span className="text-[14px] font-bold text-slate-400">Bs.</span>
-                        <input
-                          inputMode="numeric"
-                          value={act ? v : lleno ? Number(v).toLocaleString('es-BO') : ''}
-                          placeholder="—"
-                          onFocus={() => setActivo(c.id)}
-                          onBlur={() => setActivo(null)}
-                          onChange={(e) => poner(c.id, e.target.value)}
-                          enterKeyHint="next"
-                          aria-label={c.nombre}
-                          className="h-12 w-[9.5rem] bg-transparent text-right text-[30px] font-black tracking-[-0.04em] text-ink outline-none placeholder:text-slate-200 tabular md:w-[12rem] md:text-[34px]"
-                        />
-                      </span>
-                    </label>
-                  )
-                })}
-              </section>
-            ))}
+              ))}
+            </div>
           </div>
 
-          <TicketCaja className="hidden self-start md:block" {...props} />
+          {CAMPOS.map((c) => {
+            const v = montos[c.id] ?? ''
+            const act = activo === c.id
+            return (
+              <label key={c.id} data-tile
+                className={cn('flex min-h-[124px] cursor-text flex-col rounded-[28px] p-4 transition-[box-shadow,background] duration-300 md:min-h-0 md:rounded-[32px] md:p-5',
+                  act ? 'bg-[#cfe8f7] ' + HUNDIDO : VIDRIO, LUGAR[c.id])}>
+                <span className="flex items-baseline justify-between">
+                  <b className="text-[15px] font-black text-ocean md:text-[17px]">{c.nombre}</b>
+                  <span className="hidden text-[11px] font-bold tracking-[0.08em] text-ocean/50 uppercase md:inline">{SUB[c.id]}</span>
+                </span>
+                <span className="mt-auto flex items-baseline gap-1.5">
+                  <span className="text-[15px] font-bold text-slate-400">Bs.</span>
+                  <input
+                    inputMode="numeric"
+                    enterKeyHint="next"
+                    aria-label={c.nombre}
+                    placeholder="0"
+                    value={act ? v : Number(v) > 0 ? miles(Number(v)) : ''}
+                    onFocus={() => setActivo(c.id)}
+                    onBlur={() => setActivo(null)}
+                    onChange={(e) => poner(c.id, e.target.value)}
+                    className={cn('h-12 w-full min-w-0 bg-transparent text-[34px] font-black tracking-[-0.05em] outline-none placeholder:text-ink/15 tabular md:text-[42px]', act ? 'text-ocean' : 'text-ink')}
+                  />
+                </span>
+              </label>
+            )
+          })}
+
+          {/* Enviar: botón con relieve */}
+          <button data-tile type="button" onClick={enviar} disabled={enviado || !r.cargados}
+            className={cn('col-span-2 flex min-h-[72px] items-center justify-center rounded-[28px] bg-[#d6ecf9] text-[19px] font-black transition-[box-shadow,color] md:col-span-1 md:col-start-4 md:row-start-3 md:min-h-0 md:rounded-[32px]',
+              enviado ? HUNDIDO + ' text-ocean' : RELIEVE + ' text-ink active:' + 'shadow-none disabled:opacity-50')}>
+            {enviado ? '✓ Enviado' : <span className="flex items-center gap-3">Enviar <i className="grid h-10 w-10 place-items-center rounded-full bg-sky not-italic text-abyss shadow-[0_8px_16px_-6px_rgb(14_165_233/0.8)]">→</i></span>}
+          </button>
         </div>
       </div>
-
-      <TicketCajaCelular {...props} />
-    </div>
-  )
-}
-
-function TicketCajaCelular(props) {
-  const [abierto, setAbierto] = useState(false)
-  const scope = useRef(null)
-  const primera = useRef(true)
-  useGSAP(() => {
-    const y = abierto ? 0 : 110
-    if (primera.current || prefersReducedMotion()) { primera.current = false; gsap.set('[data-cinta]', { yPercent: y, autoAlpha: abierto ? 1 : 0 }); return }
-    gsap.to('[data-cinta]', { yPercent: y, autoAlpha: 1, duration: 0.55, ease: 'expo.out', onComplete: () => !abierto && gsap.set('[data-cinta]', { autoAlpha: 0 }) })
-  }, { scope, dependencies: [abierto] })
-  return (
-    <div ref={scope} className="pointer-events-none fixed inset-x-0 bottom-0 z-[61] px-3 pb-[max(10px,env(safe-area-inset-bottom))] md:hidden">
-      <div data-cinta className="pointer-events-auto invisible"><TicketCaja {...props} /></div>
-      <button type="button" onClick={() => setAbierto((v) => !v)}
-        className="pointer-events-auto relative mt-2 flex h-14 w-full items-center justify-between rounded-[18px] bg-abyss px-5 text-white shadow-[0_20px_40px_-16px_rgb(7_16_28/0.7)]">
-        <span className="text-[13px] font-black tracking-[0.14em] text-sky-soft">{abierto ? 'CERRAR' : 'TICKET'}</span>
-        <b className="text-[22px] font-black tracking-[-0.03em] tabular">{bs(props.r.total)}</b>
-      </button>
     </div>
   )
 }
