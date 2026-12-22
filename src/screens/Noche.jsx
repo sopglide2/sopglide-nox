@@ -8,6 +8,8 @@ import CountUp from '@/components/ui/CountUp'
 import { PachaTexto } from '@/components/ui/Logo'
 import Producto from '@/screens/Producto'
 import Mesas from '@/screens/Mesas'
+import Caja from '@/screens/Caja'
+import { cargarCaja } from '@/lib/caja/calculo'
 import { cargarMesas } from '@/lib/mesas/guardado'
 import { clave } from '@/lib/fechas'
 import { cargarProductoNoche } from '@/lib/producto/guardado'
@@ -23,6 +25,7 @@ export default function Noche({ fecha, noche, fondo, el, onCerrar }) {
   const [parte, setParte] = useState(null)
   const [productoEnviado, setProductoEnviado] = useState(() => !!cargarProductoNoche(clave(fecha))?.enviado)
   const [mesasEnviado, setMesasEnviado] = useState(() => !!cargarMesas(clave(fecha))?.enviado)
+  const [cajaEnviado, setCajaEnviado] = useState(() => !!cargarCaja(clave(fecha))?.enviado)
 
   useGSAP(() => {
     document.documentElement.style.overflow = 'hidden'
@@ -48,7 +51,7 @@ export default function Noche({ fecha, noche, fondo, el, onCerrar }) {
     tl.current.timeScale(1.6).reverse()
   }
 
-  const extra = [productoEnviado && 'producto', mesasEnviado && 'mesas'].filter(Boolean)
+  const extra = [productoEnviado && 'producto', mesasEnviado && 'mesas', cajaEnviado && 'ventas'].filter(Boolean)
   const enviadas = [...new Set([...noche.enviadas, ...extra])]
   const listas = enviadas.length
 
@@ -86,7 +89,7 @@ export default function Noche({ fecha, noche, fondo, el, onCerrar }) {
       <div className="relative mx-auto -mt-7 grid max-w-[1240px] gap-3 px-4 pb-10 sm:grid-cols-2 md:-mt-10 md:grid-cols-5 md:px-8">
         {PARTES.map((p) => {
           const lista = enviadas.includes(p.id)
-          const abre = p.id === 'producto' || p.id === 'mesas'
+          const abre = p.id === 'producto' || p.id === 'mesas' || p.id === 'ventas'
           return (
             <button
               key={p.id}
@@ -109,6 +112,9 @@ export default function Noche({ fecha, noche, fondo, el, onCerrar }) {
 
       {parte === 'mesas' && (
         <Mesas fecha={fecha} onCerrar={() => setParte(null)} onEnviado={() => setMesasEnviado(true)} />
+      )}
+      {parte === 'ventas' && (
+        <Caja fecha={fecha} onCerrar={() => setParte(null)} onEnviado={() => setCajaEnviado(true)} />
       )}
       {parte === 'producto' && (
         <Producto fecha={fecha} onCerrar={() => setParte(null)} onEnviado={() => setProductoEnviado(true)} />
