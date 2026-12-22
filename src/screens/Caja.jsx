@@ -53,6 +53,13 @@ export default function Caja({ fecha, onCerrar, onEnviado }) {
     requestAnimationFrame(volver); setTimeout(volver, 120); setTimeout(volver, 350)
   }
 
+  const campo = useRef(null)
+  const abrir = (id) => {
+    setActivo(id)
+    campo.current?.focus({ preventScroll: true })
+    quieta()
+  }
+
   const poner = (id, v) => {
     const sig = { ...montos, [id]: v.replace(/[^\d]/g, '') }
     setMontos(sig); setEnviado(false)
@@ -62,6 +69,23 @@ export default function Caja({ fecha, onCerrar, onEnviado }) {
 
   return (
     <div ref={scope} className="fixed inset-0 z-[60] overflow-y-auto bg-[radial-gradient(70%_55%_at_100%_0%,#93d8fb,transparent_60%),radial-gradient(60%_50%_at_0%_100%,#b9e3f8,transparent_60%),linear-gradient(160deg,#dcf0fb,#c4e4f6)] text-ink md:overflow-hidden" data-lenis-prevent>
+      {/* Un solo campo escondido ARRIBA: el iPad no tiene nada que subir al escribir */}
+      <input
+        ref={campo}
+        inputMode="numeric"
+        enterKeyHint="next"
+        aria-hidden
+        tabIndex={-1}
+        value={activo ? (montos[activo] ?? '') : ''}
+        onChange={(e) => activo && poner(activo, e.target.value)}
+        onBlur={() => setActivo(null)}
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter') return
+          const i = CAMPOS.findIndex((c) => c.id === activo)
+          if (i < CAMPOS.length - 1) abrir(CAMPOS[i + 1].id); else campo.current.blur()
+        }}
+        className="pointer-events-none fixed top-0 left-0 h-px w-px text-[16px] opacity-0"
+      />
       <div className="mx-auto flex min-h-full w-full max-w-[1240px] flex-col px-3 pt-[max(10px,env(safe-area-inset-top))] pb-6 md:h-full md:px-6 md:pt-4">
         <div className="flex shrink-0 items-center justify-between">
           <button type="button" onClick={onCerrar} className="h-11 pr-3 text-[15px] font-bold text-ocean">‹ {fechaTexto}</button>
@@ -89,34 +113,21 @@ export default function Caja({ fecha, onCerrar, onEnviado }) {
             const v = montos[c.id] ?? ''
             const act = activo === c.id
             return (
-              <label key={c.id} data-tile
-                onPointerDown={(e) => {
-                  // El iPad mueve la pantalla al enfocar las tarjetas de abajo: enfocamos sin mover
-                  const input = e.currentTarget.querySelector('input')
-                  if (document.activeElement === input) return
-                  e.preventDefault()
-                  input.focus({ preventScroll: true })
-                }}
-                className={cn('flex min-h-[124px] cursor-text flex-col rounded-[28px] p-4 transition-[box-shadow,background] duration-300 md:min-h-0 md:rounded-[32px] md:p-5',
+              <button key={c.id} type="button" data-tile aria-label={c.nombre}
+                onPointerDown={(e) => e.preventDefault()}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => abrir(c.id)}
+                className={cn('flex min-h-[124px] cursor-text flex-col rounded-[28px] p-4 text-left transition-[box-shadow,background] duration-300 md:min-h-0 md:rounded-[32px] md:p-5',
                   act ? 'bg-[#cfe8f7] ' + HUNDIDO : VIDRIO, LUGAR[c.id])}>
-                <span className="flex items-baseline justify-between">
+                <span className="flex w-full items-baseline justify-between">
                   <b className="text-[15px] font-black text-ocean md:text-[17px]">{c.nombre} <span className="font-bold text-ocean/50">· Bs.</span></b>
                   <span className="hidden text-[11px] font-bold tracking-[0.08em] text-ocean/50 uppercase md:inline">{SUB[c.id]}</span>
                 </span>
-                <span className="mt-auto flex items-baseline">
-                  <input
-                    inputMode="numeric"
-                    enterKeyHint="next"
-                    aria-label={c.nombre}
-                    placeholder="0"
-                    value={act ? v : Number(v) > 0 ? miles(Number(v)) : ''}
-                    onFocus={() => { setActivo(c.id); quieta() }}
-                    onBlur={() => setActivo(null)}
-                    onChange={(e) => poner(c.id, e.target.value)}
-                    className={cn('w-full min-w-0 bg-transparent leading-none font-black tracking-[-0.06em] outline-none placeholder:text-ink/15 tabular', TAM[c.id] ?? TAM_CHICA, act ? 'text-ocean' : 'text-ink')}
-                  />
+                <span data-monto={c.id} className={cn('mt-auto flex items-center leading-none font-black tracking-[-0.06em] tabular', TAM[c.id] ?? TAM_CHICA, act ? 'text-ocean' : Number(v) > 0 ? 'text-ink' : 'text-ink/15')}>
+                  {Number(v) > 0 ? miles(Number(v)) : '0'}
+                  {act && <i className="ml-1 inline-block h-[0.8em] w-[3px] animate-pulse rounded-full bg-ocean" />}
                 </span>
-              </label>
+              </button>
             )
           })}
 
