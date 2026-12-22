@@ -5,6 +5,13 @@ import { bs } from '@/lib/formato'
 import { CUENTAS, combo as comboDe, nombreMesa } from '@/lib/mesas/catalogo'
 import { pagado } from '@/lib/mesas/calculo'
 
+const cuentaDe = (l) => l.cuenta || 'ps'
+const GRUPOS = [
+  { id: 'ps', cuentas: ['ps'], titulo: 'PACHAMAMA · PACHA', depositar: 'Depositar a MAMA' },
+  { id: 'mama', cuentas: ['mama'], titulo: 'PACHAMAMA · MAMA', depositar: 'Depositar a Pacha' },
+  { id: 'parthium', cuentas: ['parthium'], titulo: 'PACHAMAMA · PARTHIUM', depositar: 'Depositar a Pacha' },
+]
+
 /** Ticket de caja que se va "imprimiendo" con cada mesa y suma solo. */
 export default function Ticket({ lineas, r, fecha, enviado, onEnviar, className }) {
   const scope = useRef(null)
@@ -39,13 +46,16 @@ export default function Ticket({ lineas, r, fecha, enviado, onEnviar, className 
           <b data-total className="inline-block origin-right text-[17px] font-black text-slate-500">{bs(r.cobrado)}</b>
         </div>
 
-        {/* Pachamama: cada mesa, su monto y el 50% a depositar a MAMA */}
-        <div className="mt-4 rounded-[16px] bg-sky-50 px-3.5 py-3 tabular">
-          <p className="text-[12px] font-black tracking-[0.12em] text-ocean">PACHAMAMA · 50% A MAMA</p>
-          {pms.length ? (
-            <>
+        {/* Pachamama separada por la cuenta donde entró la plata */}
+        {pms.length ? GRUPOS.map((g) => {
+          const ls = pms.filter((l) => g.cuentas.includes(cuentaDe(l)))
+          if (!ls.length) return null
+          const total = ls.reduce((t, l) => t + pagado(l), 0)
+          return (
+            <div key={g.id} className="mt-4 rounded-[16px] bg-sky-50 px-3.5 py-3 tabular">
+              <p className="text-[12px] font-black tracking-[0.12em] text-ocean">{g.titulo}</p>
               <div className="mt-2 grid grid-cols-[1fr_auto_auto] gap-x-4 gap-y-1 text-[14px]">
-                {pms.map((l) => (
+                {ls.map((l) => (
                   <div key={l.llave} className="contents">
                     <span className="font-semibold text-slate-600">{nombreMesa(l)}</span>
                     <span className="text-right font-bold text-slate-500">{pagado(l).toLocaleString('es-BO')}</span>
@@ -53,16 +63,15 @@ export default function Ticket({ lineas, r, fecha, enviado, onEnviar, className 
                   </div>
                 ))}
               </div>
-              <div className="mt-2 grid grid-cols-[1fr_auto_auto] gap-x-4 border-t border-sky-200 pt-2 text-[15px]">
-                <span className="font-extrabold">Total</span>
-                <span className="text-right font-bold text-slate-600">{r.pachamama.toLocaleString('es-BO')}</span>
-                <b className="text-right font-black text-ocean">{r.mama.toLocaleString('es-BO')}</b>
+              <div className="mt-2 flex items-baseline justify-between border-t border-sky-200 pt-2">
+                <span className="text-[14px] font-extrabold">{g.depositar}</span>
+                <b className="text-[17px] font-black text-ocean">{bs(total / 2)}</b>
               </div>
-              {r.aMama > 0 && <p className="mt-1.5 text-[13px] font-bold text-ocean">Depositar a MAMA: {bs(r.aMama)}</p>}
-              {r.aSunset > 0 && <p className="mt-0.5 text-[13px] font-bold text-ocean">Vuelve a Sunset: {bs(r.aSunset)}</p>}
-            </>
-          ) : <p className="mt-1 text-[13px] font-semibold text-slate-400">Sin mesas Pachamama</p>}
-        </div>
+            </div>
+          )
+        }) : (
+          <div className="mt-4 rounded-[16px] bg-sky-50 px-3.5 py-3 text-[13px] font-semibold text-slate-400">Sin mesas Pachamama</div>
+        )}
 
         {/* Saldo final de Pacha */}
         <div className="mt-4 border-t-2 border-dashed border-ink pt-3 text-center">

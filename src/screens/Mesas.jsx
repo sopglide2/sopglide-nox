@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { gsap, useGSAP, prefersReducedMotion } from '@/lib/gsap'
 import { cn } from '@/lib/cn'
 import { bs } from '@/lib/formato'
@@ -30,6 +30,17 @@ export default function Mesas({ fecha, onCerrar, onEnviado }) {
     [mesas, orden],
   )
   const fechaTexto = `Sáb ${fecha.getDate()} ${MESES[fecha.getMonth()].slice(0, 3)}`
+
+  // Tocar fuera de la mesa abierta la cierra
+  useEffect(() => {
+    if (!activa) return
+    const fuera = (e) => { if (e.target.closest?.(`[data-fila="${activa}"]`)) return
+      if (document.activeElement?.closest?.('[data-fila]')) document.activeElement.blur()
+      setActiva(null)
+    }
+    document.addEventListener('pointerdown', fuera)
+    return () => document.removeEventListener('pointerdown', fuera)
+  }, [activa])
 
   useGSAP(() => {
     if (prefersReducedMotion()) return
@@ -91,7 +102,7 @@ export default function Mesas({ fecha, onCerrar, onEnviado }) {
                     const k = llaveMesa(a.id, n)
                     return (
                       <FilaMesa key={k} numero={n} mesa={mesas[k]} activa={activa === k}
-                        onActivar={() => setActiva(k)} onCambiar={(c) => cambiar(a.id, n, c)} />
+                        llave={k} onActivar={() => setActiva(k)} onCerrar={() => { document.activeElement?.blur(); setActiva(null) }} onCambiar={(c) => cambiar(a.id, n, c)} />
                     )
                   })}
                 </section>

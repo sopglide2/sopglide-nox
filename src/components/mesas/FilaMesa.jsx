@@ -5,7 +5,7 @@ import { comboPorMonto } from '@/lib/mesas/calculo'
 const SIGUIENTE_CUENTA = { ps: 'parthium', parthium: 'mama', mama: 'ps' }
 
 /** Una fila del libro: número, monto, combo y titular, todo en el mismo lugar. */
-export default function FilaMesa({ numero, mesa, activa, onActivar, onCambiar }) {
+export default function FilaMesa({ numero, llave, mesa, activa, onActivar, onCerrar, onCambiar }) {
   const m = mesa ?? {}
   const llena = Number(m.monto) > 0
   const combo = comboDe(m.combo)
@@ -36,7 +36,7 @@ export default function FilaMesa({ numero, mesa, activa, onActivar, onCambiar })
 
   return (
     <div
-      data-fila
+      data-fila={llave}
       onFocusCapture={onActivar}
       onPointerDown={onActivar}
       className={cn(
@@ -69,6 +69,8 @@ export default function FilaMesa({ numero, mesa, activa, onActivar, onCambiar })
           placeholder={activa ? 'Titular' : ''}
           value={m.cliente ?? ''}
           onChange={(e) => onCambiar({ cliente: e.target.value })}
+          onKeyDown={(e) => { if (e.key === 'Enter') onCerrar?.() }}
+          enterKeyHint="done"
           aria-label={`Titular mesa ${numero}`}
           className={cn(
             'h-11 min-w-0 flex-1 bg-transparent text-[16px] font-bold text-slate-700 outline-none placeholder:text-slate-300 md:text-[17px]',
