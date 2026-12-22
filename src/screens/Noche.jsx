@@ -35,9 +35,9 @@ export default function Noche({ fecha, noche, fondo, el, onCerrar }) {
         x: r.left - h.left, y: r.top - h.top, width: r.width, height: r.height,
         borderRadius: 32, duration: 0.85, ease: 'expo.inOut',
       })
-      .from('[data-fondo]', { opacity: 0, duration: 0.5 }, 0)
-      .from('[data-t]', { y: 28, opacity: 0, duration: 0.7, stagger: 0.06, ease: 'expo.out' }, 0.55)
-      .from('[data-parte]', { y: 30, opacity: 0, duration: 0.7, stagger: 0.06, ease: 'expo.out' }, 0.7)
+      .fromTo('[data-fondo]', { opacity: 0 }, { opacity: 1, duration: 0.5 }, 0)
+      .fromTo('[data-t]', { y: 28, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, stagger: 0.06, ease: 'expo.out' }, 0.55)
+      .fromTo('[data-parte]', { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, stagger: 0.06, ease: 'expo.out' }, 0.7)
     return () => { document.documentElement.style.overflow = '' }
   }, { scope })
 
@@ -60,31 +60,30 @@ export default function Noche({ fecha, noche, fondo, el, onCerrar }) {
         className="grano relative overflow-hidden text-white"
         style={{ background: FONDOS[fondo] }}
       >
-        <div className="mx-auto max-w-[1240px] px-4 pt-[max(18px,env(safe-area-inset-top))] pb-16 md:px-8 md:pb-20">
+        <div className="mx-auto max-w-[1240px] px-4 pt-[max(18px,env(safe-area-inset-top))] pb-12 md:px-8 md:pb-14">
           <div className="flex items-center justify-between">
             <button data-t type="button" onClick={cerrar} className="h-11 text-[16px] font-bold text-white/90 capitalize">‹ {MESES[fecha.getMonth()]}</button>
             <PachaTexto className="h-7 opacity-90 md:h-9" />
           </div>
-          <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
-            <h2 data-t className="text-[44px] leading-[0.9] font-black tracking-[-0.05em] md:text-[72px]">
-              <small className="mb-2 block text-[14px] font-extrabold tracking-[0.12em] opacity-85 md:text-[16px]">SÁBADO</small>
-              {fecha.getDate()} de {MESES[fecha.getMonth()]}
+          <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
+            <h2 data-t className="text-[26px] leading-none font-black tracking-[-0.04em] md:text-[34px]">
+              Sáb {fecha.getDate()} <span className="font-bold opacity-70">{MESES[fecha.getMonth()].slice(0, 3)}</span>
             </h2>
-            <div data-t className="flex gap-2.5">
-              <div className="rounded-[20px] border border-white/25 bg-white/15 px-4 py-3">
-                <p className="text-[12px] font-bold opacity-85">{noche.cerrada ? 'Resultado' : 'Entró'}</p>
-                <CountUp value={noche.cerrada ? noche.resultado : noche.entro} prefix="Bs. " delay={0.6} className="block text-[22px] font-black tracking-[-0.03em] md:text-[26px]" />
+            <div data-t className="flex gap-2">
+              <div className="rounded-[16px] border border-white/25 bg-white/15 px-3 py-2">
+                <p className="text-[11px] font-bold opacity-85">{noche.cerrada ? 'Resultado' : 'Entró'}</p>
+                <CountUp value={noche.cerrada ? noche.resultado : noche.entro} prefix="Bs. " delay={0.6} className="block text-[18px] font-black tracking-[-0.03em] md:text-[22px]" />
               </div>
-              <div className="rounded-[20px] border border-white/25 bg-white/15 px-4 py-3">
-                <p className="text-[12px] font-bold opacity-85">Partes</p>
-                <p className="text-[22px] font-black tracking-[-0.03em] md:text-[26px]">{listas} de 5</p>
+              <div className="rounded-[16px] border border-white/25 bg-white/15 px-3 py-2">
+                <p className="text-[11px] font-bold opacity-85">Partes</p>
+                <p className="text-[18px] font-black tracking-[-0.03em] md:text-[22px]">{listas} de 5</p>
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      <div className="relative mx-auto -mt-8 grid max-w-[1240px] gap-3 px-4 pb-10 sm:grid-cols-2 md:-mt-10 md:grid-cols-5 md:px-8">
+      <div className="relative mx-auto -mt-7 grid max-w-[1240px] gap-3 px-4 pb-10 sm:grid-cols-2 md:-mt-10 md:grid-cols-5 md:px-8">
         {PARTES.map((p) => {
           const lista = enviadas.includes(p.id)
           const abre = p.id === 'producto' || p.id === 'mesas'
@@ -95,7 +94,7 @@ export default function Noche({ fecha, noche, fondo, el, onCerrar }) {
               data-parte
               disabled={!abre}
               onClick={() => abre && setParte(p.id)}
-              className={cn('flex min-h-[132px] flex-col rounded-[24px] border border-line bg-white p-4 text-left shadow-[0_18px_40px_-26px_rgb(7_16_28/0.35)]', !lista && 'ring-2 ring-warn/60', abre && 'transition-transform active:scale-[0.98]')}
+              className={cn('flex min-h-[96px] md:min-h-[132px] flex-col rounded-[24px] border border-line bg-white p-4 text-left shadow-[0_18px_40px_-26px_rgb(7_16_28/0.35)]', !lista && 'ring-2 ring-warn/60', abre && 'transition-transform active:scale-[0.98]')}
             >
               <div className="flex items-center justify-between">
                 <span className="text-[13px] font-extrabold tracking-[0.06em] text-ocean uppercase">{p.nombre}</span>

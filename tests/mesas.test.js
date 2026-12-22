@@ -1,80 +1,59 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { leerDictado, numerosEnPalabras, faltan, responderPaso, siguientePaso } from '../src/lib/mesas/voz.js'
-import { calcularMesas, ordenar } from '../src/lib/mesas/calculo.js'
+import { calcularMesas, estado, diferencia, pagado, faltan, migrar } from '../src/lib/mesas/calculo.js'
 
 // Nombres inventados: los clientes reales no van en el repositorio.
-test('lee el dictado del ejemplo', () => {
-  const [m] = leerDictado('Pacha 2 980. Cuenta de Pacha Sunset nombre de José Benito')
-  assert.deepEqual(m, { area: 'pacha', numero: 2, monto: 980, cuenta: 'ps', combo: 'cumple', cliente: 'José Benito', pm: false })
+const M = (area, numero, combo, pagos, resto = null, cliente = 'Ana') => ({ area, numero, combo, cliente, pagos, resto })
+
+test('estado de cada mesa', () => {
+  assert.equal(estado(undefined), 'libre')
+  assert.equal(estado(M('pacha', 1, 'cumple', [])), 'libre')
+  assert.equal(estado(M('pacha', 2, 'cumple', [{ monto: 980, cuenta: 'ps' }])), 'pagada')
+  assert.equal(estado(M('pacha', 3, 'cumple', [{ monto: 880, cuenta: 'ps' }])), 'falta')
+  assert.equal(estado(M('pacha', 3, 'cumple', [{ monto: 880, cuenta: 'ps' }], 'comision')), 'comision')
+  assert.equal(estado(M('pacha', 3, 'cumple', [{ monto: 500, cuenta: 'ps' }], 'despues')), 'despues')
 })
 
-test('números dichos con palabras', () => {
-  assert.equal(numerosEnPalabras('pacha dos novecientos ochenta'), 'pacha 2 980')
-  assert.equal(numerosEnPalabras('mil trescientos'), '1300')
-  assert.equal(numerosEnPalabras('ochocientos ochenta'), '880')
-  assert.equal(numerosEnPalabras('setecientos cincuenta y cinco'), '755')
-  const [m] = leerDictado('lounge cinco mil trescientos parthium ana luz')
-  assert.equal(m.numero, 5); assert.equal(m.monto, 1300); assert.equal(m.cuenta, 'parthium')
+test('pagos en partes completan el combo', () => {
+  const m = M('lounge', 5, 'pm', [{ monto: 650, cuenta: 'ps' }, { monto: 650, cuenta: 'parthium' }])
+  assert.equal(pagado(m), 1300)
+  assert.equal(diferencia(m), 0)
+  assert.equal(estado(m), 'pagada')
 })
 
-test('Pachamama: por nombre o por 1300; "pacha mama" no es el área Pacha', () => {
-  const [a] = leerDictado('pacha 3 pacha mama 1200 cuenta mamá Rosa')
-  assert.equal(a.area, 'pacha'); assert.equal(a.pm, true); assert.equal(a.cuenta, 'mama'); assert.equal(a.monto, 1200)
-  const [b] = leerDictado('Lounge 5, 1.300, Parthium, Luis')
-  assert.equal(b.pm, true); assert.equal(b.monto, 1300)
+test('qué falta en una mesa', () => {
+  assert.deepEqual(faltan(M('pacha', 2, null, [{ monto: 980 }], null, '')), ['combo', 'nombre'])
+  assert.deepEqual(faltan(M('pacha', 2, 'cumple', [{ monto: 900 }])), ['¿paga después o comisión?'])
 })
 
-test('Cholet sin número y varias mesas en un solo dictado', () => {
-  const [c] = leerDictado('Cholet 900 cuenta mama a nombre de Ana Pérez')
-  assert.equal(c.area, 'cholet'); assert.equal(c.numero, null); assert.equal(c.monto, 900); assert.equal(c.cliente, 'Ana Pérez')
-  const dos = leerDictado('Parrales 11 980 partium Juan lounge 3 980 Rosa')
-  assert.deepEqual(dos.map((m) => [m.area, m.numero, m.cliente]), [['parrales', 11, 'Juan'], ['lounge', 3, 'Rosa']])
-})
-
-test('avisa qué falta', () => {
-  const [m] = leerDictado('pacha 4')
-  assert.deepEqual(faltan(m), ['monto', 'nombre'])
-})
-
-test('cuadre: por cuenta y 50% de Pachamama', () => {
-  const r = calcularMesas([
-    { area: 'pacha', numero: 2, monto: 980, cuenta: 'ps', pm: false },
-    { area: 'pacha', numero: 3, monto: 1300, cuenta: 'ps', pm: true },
-    { area: 'lounge', numero: 5, monto: 1200, cuenta: 'parthium', pm: true },
-    { area: 'cholet', numero: null, monto: 900, cuenta: null, pm: false },
-  ])
-  assert.equal(r.total, 4380)
-  assert.deepEqual(r.porCuenta, { ps: 3180, parthium: 1200, mama: 0 })
+test('cuadre del contador: cuentas, por cobrar, comisión y 50% Pachamama', () => {
+  const r = calcularMesas({
+    'pacha-2': M('pacha', 2, 'cumple', [{ monto: 980, cuenta: 'ps' }]),
+    'pacha-3': M('pacha', 3, 'pm', [{ monto: 1300, cuenta: 'ps' }]),
+    'lounge-5': M('lounge', 5, 'pm', [{ monto: 1200, cuenta: 'parthium' }], 'comision'),
+    'cholet-1': M('cholet', 1, 'cumple', [{ monto: 500, cuenta: 'mama' }], 'despues'),
+    'cholet-2': M('cholet', 2, 'cumple', [{ monto: 880, cuenta: 'ps' }]),
+    'vip-1': M('vip', 1, 'cumple', []),
+  })
+  assert.equal(r.cobrado, 4860)
+  assert.deepEqual(r.porCuenta, { ps: 3160, parthium: 1200, mama: 500 })
+  assert.equal(r.porArea.cholet, 1380)
   assert.equal(r.pachamama, 2500)
   assert.equal(r.mama, 1250)
   assert.equal(r.aMama, 650) // entró a Pacha Sunset → pasa a MAMA
   assert.equal(r.aSunset, 600) // entró a otra cuenta → vuelve a Pacha Sunset
-  assert.equal(r.porArea.pacha, 2280)
+  assert.equal(r.porCobrar, 480)
+  assert.equal(r.comision, 100)
+  assert.equal(r.sinResolver, 1)
+  assert.equal(r.ocupadas, 5)
 })
 
-test('ordena como el Excel', () => {
-  const o = ordenar([{ area: 'lounge', numero: 1 }, { area: 'pacha', numero: 9 }, { area: 'pacha', numero: 2 }])
-  assert.deepEqual(o.map((m) => m.area + m.numero), ['pacha2', 'pacha9', 'lounge1'])
-})
-
-test('paso a paso: mesa, monto, cuenta, combo y nombre', () => {
-  let m = { area: null, numero: null, monto: null, cuenta: null, combo: null, cliente: '', pm: false }
-  const orden = []
-  for (const [paso, dicho] of [['mesa', 'Pacha dos'], ['monto', 'mil doscientos'], ['cuenta', 'pacha'], ['combo', 'pacha mama'], ['cliente', 'a nombre de José Benito']]) {
-    const r = responderPaso(paso, dicho, m)
-    assert.equal(r.entendido, true, paso)
-    m = r.mesa
-    orden.push(siguientePaso(m))
-  }
-  assert.deepEqual(orden, ['monto', 'cuenta', 'combo', 'cliente', null])
-  assert.deepEqual(m, { area: 'pacha', numero: 2, monto: 1200, cuenta: 'ps', combo: 'pm', cliente: 'José Benito', pm: true })
-})
-
-test('paso a paso: si no entiende lo dice, y aprovecha lo dicho de más', () => {
-  const vacia = { area: null, numero: null, monto: null, cuenta: null, combo: null, cliente: '', pm: false }
-  assert.equal(responderPaso('mesa', 'hola', vacia).entendido, false)
-  assert.equal(responderPaso('combo', 'no sé', vacia).entendido, false)
-  const r = responderPaso('mesa', 'lounge 5 980 parthium', vacia)
-  assert.equal(siguientePaso(r.mesa), 'combo')
+test('lee lo guardado con el formato anterior', () => {
+  const m = migrar({ mesas: [
+    { area: 'pacha', numero: 2, monto: 500, cuenta: 'ps', combo: 'cumple', cliente: 'Ana' },
+    { area: 'pacha', numero: 2, monto: 480, cuenta: 'parthium' },
+    { area: 'cholet', numero: null, monto: 900 },
+  ] })
+  assert.deepEqual(Object.keys(m), ['pacha-2'])
+  assert.equal(pagado(m['pacha-2']), 980)
 })

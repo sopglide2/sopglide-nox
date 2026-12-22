@@ -48,14 +48,11 @@ pública de Supabase va en la página; lo demás en secretos de Supabase.
   (el dueño lo sabe). "Editar precios" guarda cambios en el equipo. Los Camel van juntos en "Pago Camel". En las partes no van nombres
   de personas, solo el nombre de la parte. Sin almacén/stock (el dueño no lo necesita).
   Datos de cada noche guardados en el equipo (localStorage) hasta tener Supabase.
-- Hecho: Mesas (sábado → Mesas): se dicta cada mesa con el micrófono (reconocimiento
-  de voz del navegador, gratis; `src/lib/mesas/useDictado.js`) o se escribe:
-  "Pacha 2, 980, Pacha Sunset, José Benito". `src/lib/mesas/voz.js` saca área,
-  número, monto (también en palabras), cuenta, cliente y Pachamama (1300 o dicho).
-  Si falta algo se abre la hoja para corregir. `calculo.js` suma por área y cuenta y
-  el 50% de Pachamama (en Sunset pasa a MAMA; en otra cuenta vuelve a Sunset).
-  Paso a paso (lo pidió el dueño): al tocar el micrófono Nox pregunta en voz alta y en
-  pantalla mesa → monto → cuenta → combo → nombre (`PASOS`/`responderPaso` en voz.js,
-  `hablar.js`), escucha cada respuesta y sigue con la próxima mesa hasta "Terminar".
-  Combos = los de Jarvis (`COMBOS` en catalogo.js).
+- Hecho: Mesas (sábado → Mesas), SIN voz (el dueño la descartó: no funcionó en su
+  iPad). Cada área es un plano de mesas redondas (`MesaPlano.jsx`); se toca una mesa
+  y en la hoja (`EditarMesa.jsx`) se elige combo (los de Jarvis, `COMBOS`), uno o
+  varios pagos con su cuenta, nombre y, si entró menos que el combo, "Paga después"
+  o "Comisión". Arriba el cuadre del contador (`calculo.js`): cobrado, por cobrar,
+  comisión, 50% MAMA (en Sunset pasa a MAMA; en otra cuenta vuelve a Sunset) y por cuenta.
+  Animaciones: usar `gsap.fromTo` (con `from` las entradas quedaban a medias).
 - Falta: usuarios y roles, Supabase, Ventas, Personal, Extras, informe.

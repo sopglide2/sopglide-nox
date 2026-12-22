@@ -1,46 +1,98 @@
-// Cuadre de la preventa: total por área, por cuenta y el 50% de Pachamama.
-import { AREAS, CUENTAS } from './catalogo.js'
+// Cuadre de la preventa, como lo haría el contador:
+// cobrado por cuenta y área, lo que falta cobrar, comisiones y el 50% de Pachamama.
+import { AREAS, CUENTAS, combo as comboDe } from './catalogo.js'
 
 const r2 = (n) => Math.round(n * 100) / 100
+const num = (x) => Number(x) || 0
+
+/** Suma de los pagos de una mesa. */
+export const pagado = (m) => r2((m?.pagos ?? []).reduce((s, p) => s + num(p.monto), 0))
+
+/** Precio del combo elegido (o null). */
+export const precio = (m) => comboDe(m?.combo)?.precio ?? null
+
+/** Lo que falta para completar el combo (0 si está completo o no hay combo). */
+export const diferencia = (m) => {
+  const p = precio(m)
+  return p == null ? 0 : Math.max(0, r2(p - pagado(m)))
+}
 
 /**
- * Pachamama: el 50% de lo cobrado es de MAMA.
- * Si entró a Pacha Sunset, el 50% pasa a MAMA; si entró a otra cuenta,
- * el 50% vuelve a Pacha Sunset.
+ * Estado de una mesa:
+ * libre · pagada · falta (entró menos y no se dijo por qué) · despues (paga después) · comision
+ */
+export function estado(m) {
+  if (!m || !pagado(m)) return 'libre'
+  if (!diferencia(m)) return 'pagada'
+  if (m.resto === 'despues') return 'despues'
+  if (m.resto === 'comision') return 'comision'
+  return 'falta'
+}
+
+/** Qué le falta a una mesa con pagos para estar lista. */
+export function faltan(m) {
+  const f = []
+  if (!m.combo) f.push('combo')
+  if (!m.cliente?.trim()) f.push('nombre')
+  if (estado(m) === 'falta') f.push('¿paga después o comisión?')
+  return f
+}
+
+/**
+ * Totales de la noche. `mesas` es un objeto { 'pacha-2': mesa, ... }.
+ * Pachamama: el 50% de lo cobrado es de MAMA. Si entró a Pacha Sunset, ese 50%
+ * pasa a MAMA; si entró a otra cuenta, el 50% vuelve a Pacha Sunset.
  */
 export function calcularMesas(mesas) {
+  const lista = Object.values(mesas ?? {}).filter((m) => pagado(m) > 0)
   const porArea = Object.fromEntries(AREAS.map((a) => [a.id, 0]))
   const porCuenta = Object.fromEntries(CUENTAS.map((c) => [c.id, 0]))
-  let total = 0
-  let pachamama = 0
-  let aMama = 0 // Pacha Sunset → MAMA
-  let aSunset = 0 // otra cuenta → Pacha Sunset
-  for (const m of mesas) {
-    const monto = Number(m.monto) || 0
-    total += monto
-    if (m.area in porArea) porArea[m.area] += monto
-    const c = m.cuenta || 'ps'
-    porCuenta[c] = (porCuenta[c] ?? 0) + monto
-    if (m.pm) {
-      pachamama += monto
-      if (c === 'ps') aMama += monto / 2
-      else aSunset += monto / 2
+  let cobrado = 0, pachamama = 0, aMama = 0, aSunset = 0, porCobrar = 0, comision = 0, sinResolver = 0
+  for (const m of lista) {
+    const pm = !!comboDe(m.combo)?.pm
+    for (const p of m.pagos) {
+      const monto = num(p.monto)
+      const c = p.cuenta || 'ps'
+      cobrado += monto
+      porCuenta[c] = (porCuenta[c] ?? 0) + monto
+      if (m.area in porArea) porArea[m.area] += monto
+      if (pm) {
+        pachamama += monto
+        if (c === 'ps') aMama += monto / 2
+        else aSunset += monto / 2
+      }
     }
+    const e = estado(m)
+    if (e === 'despues') porCobrar += diferencia(m)
+    if (e === 'comision') comision += diferencia(m)
+    if (e === 'falta') sinResolver += 1
   }
   return {
-    total: r2(total),
-    porArea,
-    porCuenta,
+    cobrado: r2(cobrado),
+    porArea: Object.fromEntries(Object.entries(porArea).map(([k, v]) => [k, r2(v)])),
+    porCuenta: Object.fromEntries(Object.entries(porCuenta).map(([k, v]) => [k, r2(v)])),
     pachamama: r2(pachamama),
     mama: r2(pachamama / 2),
     aMama: r2(aMama),
     aSunset: r2(aSunset),
-    mesas: mesas.length,
+    porCobrar: r2(porCobrar),
+    comision: r2(comision),
+    sinResolver,
+    ocupadas: lista.length,
   }
 }
 
-/** Mesas ordenadas por área y número, como en el Excel. */
-export function ordenar(mesas) {
-  const pos = Object.fromEntries(AREAS.map((a, i) => [a.id, i]))
-  return [...mesas].sort((a, b) => (pos[a.area] ?? 99) - (pos[b.area] ?? 99) || (a.numero ?? 0) - (b.numero ?? 0))
+/** Convierte el formato viejo (lista de mesas dictadas) al nuevo (objeto por mesa). */
+export function migrar(guardado) {
+  if (!guardado) return {}
+  if (!Array.isArray(guardado.mesas)) return guardado.mesas ?? {}
+  const out = {}
+  for (const v of guardado.mesas) {
+    if (!v.area || !v.numero) continue
+    const k = `${v.area}-${v.numero}`
+    const m = out[k] ?? { area: v.area, numero: v.numero, combo: v.combo ?? null, cliente: v.cliente ?? '', pagos: [], resto: null }
+    if (v.monto) m.pagos.push({ monto: v.monto, cuenta: v.cuenta || 'ps' })
+    out[k] = m
+  }
+  return out
 }
