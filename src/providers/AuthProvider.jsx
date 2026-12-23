@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
-import { bajar, subir } from '@/lib/nube'
+import { bajar, subir, prepararMudanza } from '@/lib/nube'
 
 // Sesión de Supabase + qué puede ver la persona en Nox.
 // acceso: null (sin permiso) | { rol: 'admin' } | { rol: 'parte', partes: [...] }
@@ -25,7 +25,7 @@ export function AuthProvider({ children }) {
       if (error) { if (!previo) setEstado((e) => ({ recuperando: e.recuperando ?? recuperando, cargando: false, sesion, acceso: null, error: true })); return }
       localStorage.setItem(LLAVE_ACCESO, JSON.stringify(data))
       setEstado((e) => ({ recuperando: e.recuperando ?? recuperando, cargando: false, sesion, acceso: data }))
-      if (data) { await bajar(); subir() }
+      if (data) { prepararMudanza(); await bajar(); subir() }
     }
     supabase.auth.getSession().then(({ data }) => revisar(data.session))
     const { data: sub } = supabase.auth.onAuthStateChange((evento, sesion) => {

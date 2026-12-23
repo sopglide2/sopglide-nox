@@ -5,7 +5,7 @@ import { clave as claveFecha, MESES } from '@/lib/fechas'
 import { CAMPOS, calcularCaja } from '@/lib/caja/calculo'
 import { cargarCaja, guardarCaja } from '@/lib/caja/guardado'
 import { sumarCierres, mezclarConPaypos } from '@/lib/caja/paypos'
-import { supabase } from '@/lib/supabase'
+import { cierresPaypos } from '@/lib/supabase'
 
 const miles = (n) => Math.round(n).toLocaleString('es-BO')
 
@@ -43,7 +43,7 @@ export default function Caja({ fecha, onCerrar, onEnviado }) {
   // Si alguien corrigió un monto a mano, se respeta lo suyo.
   useEffect(() => {
     let vivo = true
-    supabase.rpc('nox_caja_paypos', { p_fecha: llave }).then(({ data, error }) => {
+    cierresPaypos(llave).then(({ data, error }) => {
       if (!vivo || error) return
       const s = sumarCierres(data ?? [])
       if (!s) return
