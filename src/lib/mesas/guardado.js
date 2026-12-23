@@ -1,4 +1,6 @@
-// Mesas de cada sábado guardadas en este equipo hasta tener Supabase.
+import { leer, guardar } from '@/lib/nube'
+
+// Mesas de cada sábado: en el equipo y en línea (Supabase).
 const llave = (fecha) => `nox-mesas-${fecha}`
-export const cargarMesas = (fecha) => { try { return JSON.parse(localStorage.getItem(llave(fecha))) } catch { return null } }
-export const guardarMesas = (fecha, datos) => localStorage.setItem(llave(fecha), JSON.stringify(datos))
+export const cargarMesas = (fecha) => leer(llave(fecha))
+export const guardarMesas = (fecha, datos) => guardar(llave(fecha), datos)

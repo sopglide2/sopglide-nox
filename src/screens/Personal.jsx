@@ -2,7 +2,8 @@ import { useRef, useState } from 'react'
 import { gsap, useGSAP, prefersReducedMotion } from '@/lib/gsap'
 import { cn } from '@/lib/cn'
 import { clave as claveFecha, MESES } from '@/lib/fechas'
-import { calcularPagos, nuevaFila, cargarPagos, guardarPagos } from '@/lib/personal/calculo'
+import { calcularPagos, nuevaFila } from '@/lib/personal/calculo'
+import { cargarPagos, guardarPagos } from '@/lib/personal/guardado'
 import FilaPago from '@/components/personal/FilaPago'
 
 const miles = (n) => (Number(n) || 0).toLocaleString('es-BO', { maximumFractionDigits: 2 })

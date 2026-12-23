@@ -25,8 +25,3 @@ export function calcularPagos(personal = [], extras = []) {
 
 let n = 0
 export const nuevaFila = (tipo) => ({ id: `${tipo}-${Date.now().toString(36)}-${(n++).toString(36)}`, tipo })
-
-// Guardado en este equipo hasta tener Supabase.
-const llave = (fecha) => `nox-pagos-${fecha}`
-export const cargarPagos = (fecha) => { try { return JSON.parse(localStorage.getItem(llave(fecha))) } catch { return null } }
-export const guardarPagos = (fecha, datos) => localStorage.setItem(llave(fecha), JSON.stringify(datos))

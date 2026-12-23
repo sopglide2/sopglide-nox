@@ -27,6 +27,10 @@ export function calcularCaja(montos = {}) {
     total += m
     destino[c.destino] += m
   }
+  // Cover pagado por QR (dato de PayPos): va a la cuenta, no al efectivo.
+  const coverQr = Math.min(num(montos.coverQr), num(montos.cover))
+  destino.efectivo -= coverQr
+  destino.qr += coverQr
   return {
     total: r2(total),
     efectivo: r2(destino.efectivo),
@@ -35,7 +39,3 @@ export function calcularCaja(montos = {}) {
     cargados: CAMPOS.filter((c) => num(montos[c.id]) > 0).length,
   }
 }
-
-const llave = (fecha) => `nox-caja-${fecha}`
-export const cargarCaja = (fecha) => { try { return JSON.parse(localStorage.getItem(llave(fecha))) } catch { return null } }
-export const guardarCaja = (fecha, datos) => localStorage.setItem(llave(fecha), JSON.stringify(datos))

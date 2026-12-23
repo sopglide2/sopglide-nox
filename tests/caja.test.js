@@ -14,3 +14,10 @@ test('caja del 12/09 cuadra con el Excel', () => {
 test('caja vacía', () => {
   assert.deepEqual(calcularCaja({}), { total: 0, efectivo: 0, tarjeta: 0, qr: 0, cargados: 0 })
 })
+
+test('cover pagado por QR va a la cuenta, no al efectivo', () => {
+  const r = calcularCaja({ efectivo: '1000', cover: '500', coverQr: '200' })
+  assert.equal(r.total, 1500)
+  assert.equal(r.efectivo, 1300)
+  assert.equal(r.qr, 200)
+})
