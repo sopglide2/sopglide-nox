@@ -5,10 +5,11 @@ import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/providers/AuthProvider'
 import PachaLogo, { SopglideNox } from '@/components/ui/Logo'
 
-// Neumorphism sobre la tarjeta hielo: luz arriba-izquierda, sombra abajo-derecha.
-const SUPERFICIE = 'bg-[#e3eef6]'
+// Neumorphism sobre la hoja hielo: luz arriba-izquierda, sombra abajo-derecha.
+const HIELO = 'bg-[#e3eef6]'
 const RELIEVE = 'shadow-[7px_7px_16px_#b3cbdc,-7px_-7px_16px_#ffffff]'
 const HUNDIDO = 'shadow-[inset_5px_5px_11px_#bcd2e1,inset_-5px_-5px_11px_#ffffff]'
+const APRETADO = 'active:shadow-[inset_5px_5px_11px_#bcd2e1,inset_-5px_-5px_11px_#ffffff]'
 
 const MENSAJES = [
   [/invalid login/i, 'Correo o clave incorrectos'],
@@ -20,11 +21,16 @@ const MENSAJES = [
 ]
 const traducir = (m = '') => (MENSAJES.find(([re]) => re.test(m)) ?? [null, 'Sin conexión. Intenta de nuevo'])[1]
 
-/** Entrar o crear cuenta. Una cuenta nueva no ve nada hasta que el dueño la apruebe. */
-export default function Acceso() {
+/**
+ * Acceso a pantalla completa: arriba la noche con la marca, abajo (o a la derecha
+ * en iPad) una hoja clara con curva grande que sube al abrir. Entrar o crear cuenta;
+ * la cuenta nueva no ve nada hasta que el dueño la apruebe.
+ * entrando: ya hay permiso → la hoja baja y luego avisa con onListo.
+ */
+export default function Acceso({ entrando = false, onListo }) {
   const scope = useRef(null)
-  const tarjeta = useRef(null)
-  const { sesion, acceso, cargando, salir } = useAuth()
+  const introHecha = useRef(false)
+  const { sesion, cargando, salir } = useAuth()
   const [modo, setModo] = useState('entrar')
   const [nombre, setNombre] = useState('')
   const [correo, setCorreo] = useState('')
@@ -34,35 +40,70 @@ export default function Acceso() {
   const [ocupado, setOcupado] = useState(false)
   const [revisarCorreo, setRevisarCorreo] = useState(false)
   const crear = modo === 'crear'
-  const pantalla = cargando ? 'cargando' : sesion && !acceso ? 'espera' : revisarCorreo ? 'correo' : 'form'
+  const fase = cargando ? 'cargando' : entrando ? 'salida' : 'abierto'
+  const vista = sesion && !entrando ? 'espera' : revisarCorreo ? 'correo' : 'form'
 
-  const quieto = () => prefersReducedMotion()
+  const titulo = vista === 'espera' ? 'En espera' : vista === 'correo' ? 'Revisa tu correo' : crear ? 'Crear cuenta' : 'Entrar'
+  const sub = vista === 'espera' ? 'El dueño debe aprobar tu cuenta.' : vista === 'correo' ? 'Confirma y vuelve a entrar.' : crear ? 'Queda lista cuando el dueño la apruebe.' : 'Cierre de cada sábado.'
 
-  // Entrada: la tarjeta sube desde el desenfoque y su contenido aparece en cascada.
+  // Abrir (la marca del centro se va, la hoja sube) y salir (la hoja baja).
   useGSAP(() => {
-    if (quieto()) return
-    gsap.fromTo('[data-cab]', { y: -16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.9, ease: 'expo.out' })
-    gsap.fromTo(tarjeta.current, { y: 46, scale: 0.94, opacity: 0, filter: 'blur(12px)' },
-      { y: 0, scale: 1, opacity: 1, filter: 'blur(0px)', duration: 1.1, ease: 'expo.out', clearProps: 'filter' })
-    gsap.fromTo('[data-a]', { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.8, ease: 'expo.out', stagger: 0.06, delay: 0.18 })
-    // Brillo que recorre el borde de la tarjeta, muy lento.
-    gsap.to('[data-brillo]', { rotate: 360, duration: 9, ease: 'none', repeat: -1 })
-  }, { scope, dependencies: [pantalla] })
+    const ancho = window.matchMedia('(min-width: 768px)').matches
+    const fuera = ancho ? { xPercent: 100, yPercent: 0 } : { xPercent: 0, yPercent: 100 }
+    const q = prefersReducedMotion()
 
-  // Cambio Entrar ↔ Crear: la píldora se desliza y el campo Nombre se abre o se cierra.
+    if (fase === 'cargando') {
+      gsap.set('[data-hoja]', fuera)
+      gsap.set('[data-noche]', { opacity: 0 })
+      return
+    }
+
+    if (fase === 'salida') {
+      if (q) { onListo?.(); return }
+      const tl = gsap.timeline({ onComplete: () => onListo?.() })
+      if (!introHecha.current) {
+        tl.to('[data-splash]', { opacity: 0, scale: 0.92, duration: 0.5, ease: 'power2.in' })
+      } else {
+        tl.to('[data-a]', { opacity: 0, y: 12, duration: 0.25, stagger: 0.03, ease: 'power2.in' })
+          .to('[data-hoja]', { ...fuera, duration: 0.75, ease: 'expo.in' }, '-=0.1')
+          .to('[data-noche]', { opacity: 0, duration: 0.35 }, '-=0.3')
+      }
+      return
+    }
+
+    // Abierto
+    if (introHecha.current) return
+    introHecha.current = true
+    if (q) {
+      gsap.set('[data-splash]', { autoAlpha: 0 }); gsap.set('[data-hoja]', { xPercent: 0, yPercent: 0 }); gsap.set('[data-noche]', { opacity: 1 })
+      return
+    }
+    gsap.timeline()
+      .to('[data-splash]', { autoAlpha: 0, scale: 0.86, filter: 'blur(8px)', duration: 0.7, ease: 'power3.in' }, 0.25)
+      .to('[data-noche]', { opacity: 1, duration: 0.6 }, 0.6)
+      .fromTo('[data-hoja]', fuera, { xPercent: 0, yPercent: 0, duration: 1.15, ease: 'expo.out' }, 0.55)
+      .fromTo('[data-t]', { yPercent: 110 }, { yPercent: 0, duration: 0.9, ease: 'expo.out', stagger: 0.08 }, 0.8)
+      .fromTo('[data-a]', { y: 22, opacity: 0 }, { y: 0, opacity: 1, duration: 0.8, ease: 'expo.out', stagger: 0.06 }, 0.95)
+  }, { scope, dependencies: [fase] })
+
+  // Entrar ↔ Crear: la píldora se desliza, el título cambia desde abajo y Nombre se abre.
   useGSAP(() => {
     const pildora = scope.current?.querySelector('[data-pildora]')
     const fila = scope.current?.querySelector('[data-nombre]')
     if (!pildora || !fila) return
-    if (quieto()) { gsap.set(pildora, { xPercent: crear ? 100 : 0 }); gsap.set(fila, { height: crear ? 'auto' : 0, opacity: crear ? 1 : 0 }); return }
+    if (prefersReducedMotion() || !introHecha.current) {
+      gsap.set(pildora, { xPercent: crear ? 100 : 0 })
+      gsap.set(fila, { height: crear ? 'auto' : 0, opacity: crear ? 1 : 0, marginTop: crear ? 0 : -12 })
+      return
+    }
     gsap.to(pildora, { xPercent: crear ? 100 : 0, duration: 0.55, ease: 'back.out(1.6)' })
-    gsap.to(fila, { height: crear ? 'auto' : 0, opacity: crear ? 1 : 0, marginTop: crear ? 0 : -14, duration: 0.5, ease: 'expo.out' })
-    gsap.fromTo('[data-titulo]', { y: 10, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: 'expo.out' })
-  }, { scope, dependencies: [crear, pantalla] })
+    gsap.to(fila, { height: crear ? 'auto' : 0, opacity: crear ? 1 : 0, marginTop: crear ? 0 : -12, duration: 0.5, ease: 'expo.out' })
+    gsap.fromTo('[data-t]', { yPercent: 110 }, { yPercent: 0, duration: 0.6, ease: 'expo.out', stagger: 0.05 })
+  }, { scope, dependencies: [crear, vista] })
 
   const temblar = () => {
-    if (quieto() || !tarjeta.current) return
-    gsap.fromTo(tarjeta.current, { x: 0 }, { keyframes: { x: [-10, 9, -6, 4, 0] }, duration: 0.45, ease: 'power2.out' })
+    if (prefersReducedMotion()) return
+    gsap.fromTo(scope.current.querySelector('[data-form]'), { x: 0 }, { keyframes: { x: [-10, 9, -6, 4, 0] }, duration: 0.45, ease: 'power2.out' })
   }
 
   const cambiarModo = (m) => { if (m !== modo) { setModo(m); setMsg('') } }
@@ -78,137 +119,134 @@ export default function Acceso() {
       : await supabase.auth.signInWithPassword({ email, password: clave })
     setOcupado(false)
     if (r.error) { setMsg(traducir(r.error.message)); temblar(); return }
-    // Si Supabase pide confirmar el correo, no hay sesión todavía.
-    if (crear && !r.data.session) setRevisarCorreo(true)
+    if (crear && !r.data.session) setRevisarCorreo(true) // Supabase pide confirmar el correo
   }
 
   return (
-    <div ref={scope} className="relative flex min-h-dvh flex-col px-5 pt-[max(18px,env(safe-area-inset-top))] pb-[max(18px,env(safe-area-inset-bottom))]">
-      <header data-cab className="mx-auto flex w-full max-w-[1240px] items-center justify-between">
-        <PachaLogo />
-        <SopglideNox />
-      </header>
+    <div ref={scope} className="relative flex min-h-dvh flex-col overflow-hidden md:h-dvh md:flex-row">
+      {/* Marca al centro mientras carga; se va cuando sube la hoja */}
+      <div data-splash className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-6">
+        <PachaLogo className="scale-[1.6]" />
+        <div className="mt-6"><SopglideNox /></div>
+        <span className={cn('mt-2 h-1 w-24 overflow-hidden rounded-full bg-white/15 transition-opacity', cargando ? 'opacity-100' : 'opacity-0')}>
+          <span className="block h-full w-1/3 animate-[nox-carga_1.1s_ease-in-out_infinite] rounded-full bg-sky" />
+        </span>
+      </div>
 
-      <main className="mx-auto flex w-full max-w-[420px] flex-1 flex-col justify-center py-5 sm:py-8">
-        {/* Halo celeste detrás de la tarjeta */}
-        <div className="relative">
-          <div aria-hidden className="pointer-events-none absolute -inset-y-10 inset-x-0 rounded-[60px] bg-[radial-gradient(60%_55%_at_50%_45%,rgb(56_189_248/0.35),transparent_70%)] blur-2xl" />
-
-          <section ref={tarjeta} className={cn('relative overflow-hidden rounded-[36px] p-6 text-ink shadow-[0_40px_80px_-30px_rgb(0_10_25/0.85)] sm:p-8', SUPERFICIE)}>
-            {/* Borde con brillo que gira */}
-            <div aria-hidden className="pointer-events-none absolute inset-0 rounded-[36px] p-px [mask:linear-gradient(#000_0_0)_content-box_exclude,linear-gradient(#000_0_0)]">
-              <div data-brillo className="absolute top-1/2 left-1/2 aspect-square w-[160%] -translate-x-1/2 -translate-y-1/2 bg-[conic-gradient(from_0deg,transparent_0deg,rgb(56_189_248/0.9)_40deg,transparent_90deg,transparent_360deg)]" />
-            </div>
-
-            {pantalla === 'cargando' && (
-              <div className="grid h-[340px] place-items-center">
-                <span className={cn('grid h-20 w-20 place-items-center rounded-full', SUPERFICIE, RELIEVE)}>
-                  <span className="h-9 w-9 animate-spin rounded-full border-[3px] border-sky/25 border-t-sky" />
-                </span>
-              </div>
-            )}
-
-            {pantalla === 'espera' && (
-              <Aviso icono="⏳" titulo="Esperando aprobación" texto={`${sesion?.user?.email ?? ''} ya tiene cuenta. El dueño debe aprobarla.`} boton="Salir" onBoton={salir} />
-            )}
-
-            {pantalla === 'correo' && (
-              <Aviso icono="✉" titulo="Revisa tu correo" texto={`Confirma la cuenta desde ${correo.trim()} y vuelve a entrar.`} boton="Volver" onBoton={() => { setRevisarCorreo(false); setModo('entrar') }} />
-            )}
-
-            {pantalla === 'form' && (
-              <form onSubmit={enviar} noValidate={false}>
-                <div data-a className="flex items-center justify-between">
-                  <p data-titulo className="text-[32px] leading-none font-black tracking-[-0.055em] sm:text-[36px]">{crear ? 'Crear cuenta' : 'Bienvenido'}</p>
-                </div>
-                <p data-a className="mt-2 text-[15px] font-medium text-mute">{crear ? 'Queda lista cuando el dueño la apruebe.' : 'Entra con tu correo.'}</p>
-
-                {/* Selector Entrar / Crear */}
-                <div data-a role="tablist" className={cn('relative mt-5 grid h-14 grid-cols-2 rounded-full p-1.5', SUPERFICIE, HUNDIDO)}>
-                  <span data-pildora aria-hidden className={cn('absolute top-1.5 bottom-1.5 left-1.5 w-[calc(50%-6px)] rounded-full', SUPERFICIE, RELIEVE)} />
-                  {[['entrar', 'Entrar'], ['crear', 'Crear']].map(([k, t]) => (
-                    <button key={k} type="button" role="tab" aria-selected={modo === k} onClick={() => cambiarModo(k)}
-                      className={cn('relative z-10 min-h-11 rounded-full text-[15px] font-extrabold transition-colors duration-300', modo === k ? 'text-ink' : 'text-mute')}>
-                      {t}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="mt-5 flex flex-col gap-3 sm:mt-6 sm:gap-3.5">
-                  <div data-nombre className="h-0 overflow-hidden opacity-0" style={{ marginTop: -14 }}>
-                    <Campo icono={<IconoPersona />} placeholder="Tu nombre" value={nombre} onChange={setNombre} autoComplete="name" required={crear} tabIndex={crear ? 0 : -1} />
-                  </div>
-                  <div data-a>
-                    <Campo icono={<IconoCorreo />} type="email" inputMode="email" placeholder="Correo" value={correo} onChange={setCorreo} autoComplete={crear ? 'email' : 'username'} required />
-                  </div>
-                  <div data-a>
-                    <Campo icono={<IconoCandado />} type={verClave ? 'text' : 'password'} placeholder="Clave" value={clave} onChange={setClave}
-                      autoComplete={crear ? 'new-password' : 'current-password'} required
-                      extra={
-                        <button type="button" onClick={() => setVerClave((v) => !v)} aria-label={verClave ? 'Ocultar clave' : 'Ver clave'}
-                          className={cn('grid h-11 w-11 shrink-0 place-items-center rounded-full text-mute transition-[box-shadow,color] duration-300', SUPERFICIE, verClave ? HUNDIDO + ' text-ocean' : RELIEVE)}>
-                          <IconoOjo abierto={verClave} />
-                        </button>
-                      } />
-                  </div>
-                </div>
-
-                <p data-a role="alert" className="mt-4 min-h-5 text-center text-[14px] font-bold text-[#e5484d]">{msg}</p>
-
-                <div data-a className="mt-2">
-                  <Boton ocupado={ocupado}>{crear ? 'Crear cuenta' : 'Entrar'}</Boton>
-                </div>
-              </form>
-            )}
-          </section>
+      {/* Noche: marca y título */}
+      <div data-noche className="relative flex flex-col px-6 pt-[max(18px,env(safe-area-inset-top))] pb-7 md:w-[46%] md:px-12 md:pb-14">
+        <header className="flex items-center justify-between">
+          <PachaLogo />
+          <SopglideNox />
+        </header>
+        <div className="mt-7 md:mt-auto">
+          <p className="overflow-hidden pb-1"><span data-t className="block text-[46px] leading-[0.95] font-black tracking-[-0.06em] text-white md:text-[88px]">{titulo}</span></p>
+          <p className="mt-2 overflow-hidden"><span data-t className="block text-[16px] font-medium text-white/60 md:text-[20px]">{sub}</span></p>
         </div>
-      </main>
+      </div>
+
+      {/* Hoja clara con curva grande */}
+      <section data-hoja className={cn('relative z-10 flex flex-1 flex-col rounded-tl-[clamp(64px,22vw,96px)] px-6 pt-9 pb-[max(22px,env(safe-area-inset-bottom))] text-ink shadow-[0_-30px_70px_-30px_rgb(0_8_20/0.8)] md:justify-center md:rounded-tl-[200px] md:px-16', HIELO)}>
+        <div className="pointer-events-none absolute inset-0 rounded-[inherit] bg-[radial-gradient(60%_40%_at_90%_0%,rgb(255_255_255/0.9),transparent_70%)]" />
+        <div data-form className="relative mx-auto w-full max-w-[420px]">
+          {vista === 'espera' && (
+            <Aviso icono="⏳" texto={sesion?.user?.email} boton="Salir" onBoton={salir} />
+          )}
+          {vista === 'correo' && (
+            <Aviso icono="✉" texto={correo.trim()} boton="Volver" onBoton={() => { setRevisarCorreo(false); setModo('entrar') }} />
+          )}
+          {vista === 'form' && (
+            <form onSubmit={enviar}>
+              {/* Selector Entrar / Crear */}
+              <div data-a role="tablist" className={cn('relative grid h-14 grid-cols-2 rounded-full p-1.5', HIELO, HUNDIDO)}>
+                <span data-pildora aria-hidden className={cn('absolute top-1.5 bottom-1.5 left-1.5 w-[calc(50%-6px)] rounded-full', HIELO, RELIEVE)} />
+                {[['entrar', 'Entrar'], ['crear', 'Crear']].map(([k, t]) => (
+                  <button key={k} type="button" role="tab" aria-selected={modo === k} onClick={() => cambiarModo(k)}
+                    className={cn('relative z-10 min-h-11 rounded-full text-[15px] font-extrabold transition-colors duration-300', modo === k ? 'text-ink' : 'text-mute')}>
+                    {t}
+                  </button>
+                ))}
+              </div>
+
+              <div className="mt-6 flex flex-col gap-3.5">
+                <div data-nombre className="h-0 overflow-hidden opacity-0" style={{ marginTop: -12 }}>
+                  <Campo icono={<IconoPersona />} placeholder="Tu nombre" value={nombre} onChange={setNombre} autoComplete="name" required={crear} tabIndex={crear ? 0 : -1} />
+                </div>
+                <div data-a>
+                  <Campo icono={<IconoCorreo />} type="email" inputMode="email" placeholder="Correo" value={correo} onChange={setCorreo} autoComplete={crear ? 'email' : 'username'} required />
+                </div>
+                <div data-a>
+                  <Campo icono={<IconoCandado />} type={verClave ? 'text' : 'password'} placeholder="Clave" value={clave} onChange={setClave}
+                    autoComplete={crear ? 'new-password' : 'current-password'} required
+                    extra={
+                      <button type="button" onClick={() => setVerClave((v) => !v)} aria-label={verClave ? 'Ocultar clave' : 'Ver clave'}
+                        className={cn('grid h-11 w-11 shrink-0 place-items-center rounded-full transition-[box-shadow,color] duration-300', HIELO, verClave ? HUNDIDO + ' text-ocean' : RELIEVE + ' text-mute')}>
+                        <IconoOjo abierto={verClave} />
+                      </button>
+                    } />
+                </div>
+              </div>
+
+              <p role="alert" className="mt-4 min-h-5 text-center text-[14px] font-bold text-[#e5484d]">{msg}</p>
+
+              <div data-a className="mt-3">
+                <Boton ocupado={ocupado}>{crear ? 'Crear cuenta' : 'Entrar'}</Boton>
+              </div>
+            </form>
+          )}
+        </div>
+      </section>
     </div>
   )
 }
 
 /** Campo hundido: al enfocarlo se hunde más y se enciende un aro celeste. */
-function Campo({ icono, extra, onChange, className, ...props }) {
+function Campo({ icono, extra, onChange, ...props }) {
   return (
-    <label className={cn('group flex h-[60px] sm:h-16 items-center gap-3 rounded-[22px] pr-2.5 pl-5 transition-shadow duration-300',
-      SUPERFICIE, HUNDIDO, 'focus-within:shadow-[inset_7px_7px_14px_#b3cbdc,inset_-7px_-7px_14px_#ffffff,0_0_0_2px_rgb(56_189_248/0.55),0_0_24px_-4px_rgb(56_189_248/0.6)]', className)}>
+    <label className={cn('group flex h-[60px] items-center gap-3 rounded-[22px] pr-2 pl-5 transition-shadow duration-300 md:h-16', HIELO, HUNDIDO,
+      'focus-within:shadow-[inset_7px_7px_14px_#b3cbdc,inset_-7px_-7px_14px_#ffffff,0_0_0_2px_rgb(56_189_248/0.55),0_0_24px_-4px_rgb(56_189_248/0.6)]')}>
       <span className="text-mute transition-colors duration-300 group-focus-within:text-ocean">{icono}</span>
       <input {...props} onChange={(e) => onChange(e.target.value)}
-        className="h-full min-w-0 flex-1 bg-transparent text-[17px] font-semibold text-ink placeholder:font-medium placeholder:text-[#8a9bb0] outline-none focus-visible:outline-none" />
+        className="h-full min-w-0 flex-1 bg-transparent text-[17px] font-semibold text-ink outline-none placeholder:font-medium placeholder:text-[#8a9bb0] focus-visible:outline-none" />
       {extra}
     </label>
   )
 }
 
-/** Botón principal con relieve: al apretarlo se hunde; mientras carga, la flecha gira. */
+/** Botón con relieve: al tocarlo se hunde y le pasa un brillo; al enviar se encoge a un círculo que gira. */
 function Boton({ ocupado, children }) {
   const ref = useRef(null)
-  const { contextSafe } = useGSAP({ scope: ref })
+  const { contextSafe } = useGSAP(() => {
+    const quieto = prefersReducedMotion()
+    gsap.to(ref.current, { width: ocupado ? 64 : '100%', duration: quieto ? 0 : 0.55, ease: ocupado ? 'expo.inOut' : 'back.out(1.4)' })
+    gsap.to(ref.current.querySelector('[data-txt]'), { opacity: ocupado ? 0 : 1, duration: quieto ? 0 : 0.2 })
+  }, { scope: ref, dependencies: [ocupado] })
   const brillo = contextSafe(() => {
     if (prefersReducedMotion()) return
-    gsap.fromTo(ref.current.querySelector('[data-luz]'), { xPercent: -120 }, { xPercent: 220, duration: 0.9, ease: 'power2.inOut' })
+    gsap.fromTo(ref.current.querySelector('[data-luz]'), { xPercent: -120 }, { xPercent: 320, duration: 0.9, ease: 'power2.inOut' })
   })
   return (
-    <button ref={ref} type="submit" disabled={ocupado} onPointerDown={brillo}
-      className={cn('relative flex h-16 w-full items-center justify-between overflow-hidden rounded-full pr-2 pl-7 text-[18px] font-black tracking-[-0.02em] text-ink transition-[box-shadow,transform] duration-200',
-        SUPERFICIE, RELIEVE, 'active:scale-[0.985] active:shadow-[inset_5px_5px_11px_#bcd2e1,inset_-5px_-5px_11px_#ffffff] disabled:opacity-80')}>
-      <span data-luz aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-1/3 -skew-x-12 bg-[linear-gradient(90deg,transparent,rgb(255_255_255/0.85),transparent)]" style={{ transform: 'translateX(-120%)' }} />
-      <span className="relative">{ocupado ? 'Un momento…' : children}</span>
-      <span className="relative grid h-12 w-12 place-items-center rounded-full bg-[radial-gradient(80%_80%_at_30%_20%,#7dd3fc,#0ea5e9)] text-white shadow-[0_10px_20px_-8px_rgb(14_165_233/0.9),inset_0_1px_0_rgb(255_255_255/0.6)]">
-        {ocupado ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/40 border-t-white" /> : <IconoFlecha />}
-      </span>
-    </button>
+    <div className="flex justify-end">
+      <button ref={ref} type="submit" disabled={ocupado} onPointerDown={brillo}
+        className={cn('relative flex h-16 w-full items-center justify-between overflow-hidden rounded-full pr-2 pl-7 text-[18px] font-black tracking-[-0.02em] text-ink transition-[box-shadow,transform] duration-200 active:scale-[0.985]',
+          HIELO, RELIEVE, APRETADO)}>
+        <span data-luz aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-1/4 -skew-x-12 bg-[linear-gradient(90deg,transparent,rgb(255_255_255/0.9),transparent)]" style={{ transform: 'translateX(-120%)' }} />
+        <span data-txt className="absolute left-7 whitespace-nowrap">{children}</span>
+        <span className="absolute top-2 right-2 grid h-12 w-12 place-items-center rounded-full bg-[radial-gradient(80%_80%_at_30%_20%,#7dd3fc,#0ea5e9)] text-white shadow-[0_10px_20px_-8px_rgb(14_165_233/0.9),inset_0_1px_0_rgb(255_255_255/0.6)]">
+          {ocupado ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/40 border-t-white" /> : <IconoFlecha />}
+        </span>
+      </button>
+    </div>
   )
 }
 
-function Aviso({ icono, titulo, texto, boton, onBoton }) {
+function Aviso({ icono, texto, boton, onBoton }) {
   return (
-    <div className="flex flex-col items-center py-4 text-center">
-      <span data-a className={cn('grid h-20 w-20 place-items-center rounded-full text-[30px]', SUPERFICIE, RELIEVE)}>{icono}</span>
-      <p data-a className="mt-6 text-[30px] leading-none font-black tracking-[-0.05em]">{titulo}</p>
-      <p data-a className="mt-3 max-w-[300px] text-[15px] font-medium break-words text-mute">{texto}</p>
+    <div className="flex flex-col items-center py-2 text-center">
+      <span data-a className={cn('grid h-24 w-24 place-items-center rounded-full text-[34px]', HIELO, RELIEVE)}>{icono}</span>
+      <p data-a className="mt-6 max-w-full text-[16px] font-bold break-words text-mute">{texto}</p>
       <button data-a type="button" onClick={onBoton}
-        className={cn('mt-8 h-14 min-w-[160px] rounded-full px-8 text-[16px] font-extrabold transition-[box-shadow,transform] duration-200 active:scale-[0.98]', SUPERFICIE, RELIEVE, 'active:shadow-[inset_5px_5px_11px_#bcd2e1,inset_-5px_-5px_11px_#ffffff]')}>
+        className={cn('mt-8 h-14 min-w-[170px] rounded-full px-8 text-[16px] font-extrabold transition-[box-shadow,transform] duration-200 active:scale-[0.98]', HIELO, RELIEVE, APRETADO)}>
         {boton}
       </button>
     </div>
