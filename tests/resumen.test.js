@@ -58,3 +58,23 @@ test('PDF: se arma con todas las partes', () => {
   assert.ok(doc.output('arraybuffer').byteLength > 2000)
   assert.equal(nombrePdf(fecha), 'Pacha 12 de diciembre 2026.pdf')
 })
+
+test('Pachamama: quién deposita la mitad a quién en cada cuenta', () => {
+  const r = calcularResumen({
+    mesas: {
+      mesas: {
+        'pacha-1': { area: 'pacha', numero: 1, combo: 'pm', pagos: [{ monto: 1300, cuenta: 'ps' }] },
+        'pacha-2': { area: 'pacha', numero: 2, combo: 'pm', pagos: [{ monto: 1300, cuenta: 'mama' }] },
+        'pacha-3': { area: 'pacha', numero: 3, combo: 'pm', pagos: [{ monto: 1200, cuenta: 'parthium' }] },
+      },
+    },
+  })
+  assert.deepEqual(r.detalle.mesas.envios.map((e) => `${e.de}>${e.a}:${e.monto}`), [
+    'Pacha Sunset>MAMA:650', 'MAMA>Pacha Sunset:650', 'Parthium>MAMA:600', 'Parthium>Pacha Sunset:600',
+  ])
+  // La mitad es de MAMA sin importar la cuenta: la ganancia descuenta las tres.
+  assert.equal(r.mama, 1900)
+  assert.equal(r.ganancia, 3800 - 1900)
+  // En Pacha Sunset queda: 1300 − 650 + 650 (de MAMA) + 600 (de Parthium).
+  assert.equal(r.detalle.mesas.saldoSunset, 1900)
+})
