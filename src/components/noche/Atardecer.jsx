@@ -97,27 +97,48 @@ export default function Atardecer({ partes, activa, retraso = 0, onAbrir, childr
     gsap.utils.toArray('[data-onda]').forEach((o, k) => gsap.to(o, { x: 12, opacity: 0.25, repeat: -1, yoyo: true, duration: 1.4 + k * 0.2, ease: 'sine.inOut' }))
   }, { scope, dependencies: [angosto, listas], revertOnUpdate: true })
 
-  // Al volver de una parte, el sol regresa a donde iba la noche.
+  // Al volver de una parte, el velo se cierra hacia su punto y el sol regresa a donde iba la noche.
+  const punto = useRef(null)
   useEffect(() => {
     if (activa || !yendo.current) return
     yendo.current = false
-    gsap.to(sol.current, { a: meta, duration: 0.9, ease: 'expo.inOut', onUpdate: ponerSol })
-    gsap.to(scope.current.querySelectorAll('[data-est]'), { opacity: 1, scale: 1, duration: 0.4 })
+    const velo = scope.current.querySelector('[data-velo]')
+    const { x, y } = punto.current ?? { x: 0, y: 0 }
+    const est = scope.current.querySelectorAll('[data-est]')
+    if (prefersReducedMotion()) { gsap.set(velo, { autoAlpha: 0 }); return }
+    gsap.timeline()
+      .to(velo, { clipPath: `circle(0px at ${x}px ${y}px)`, duration: 0.5, ease: 'power3.inOut' })
+      .set(velo, { autoAlpha: 0 })
+      .to(est, { opacity: 1, duration: 0.4 }, 0.25)
+      .to(sol.current, { a: meta, duration: 0.8, ease: 'expo.inOut', onUpdate: ponerSol }, 0.25)
   }, [activa]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Tocar una parte: el sol se desliza hasta ella, un anillo sale del punto
+  // y el color de su pantalla crece desde ahí hasta cubrir todo; recién entonces se abre.
   const abrir = (p, i, boton) => {
     if (!p.abre || yendo.current) return
     yendo.current = true
     if (prefersReducedMotion()) { onAbrir(p.id); return }
-    const otros = [...scope.current.querySelectorAll('[data-est]')].filter((x) => x !== boton)
+    const pt = boton.querySelector('[data-pt]').getBoundingClientRect()
+    const x = pt.left + pt.width / 2
+    const y = pt.top + pt.height / 2
+    punto.current = { x, y }
+    const velo = scope.current.querySelector('[data-velo]')
+    const anillo = scope.current.querySelector('[data-anillo]')
+    const otros = [...scope.current.querySelectorAll('[data-est]')].filter((b) => b !== boton)
+    const lejos = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))
     gsap.timeline({ onComplete: () => onAbrir(p.id) })
-      .to(sol.current, { a: g.angulos[i], duration: 0.6, ease: 'expo.inOut', onUpdate: ponerSol })
-      .to(otros, { opacity: 0.35, duration: 0.3 }, 0)
-      .to(boton, { scale: 1.1, duration: 0.35, ease: 'back.out(3)' }, 0.3)
+      .to(sol.current, { a: g.angulos[i], duration: 0.45, ease: 'expo.inOut', onUpdate: ponerSol })
+      .to(otros, { opacity: 0.3, duration: 0.25 }, 0)
+      .fromTo(anillo, { left: x, top: y, scale: 0.3, autoAlpha: 0.9 }, { scale: 3, autoAlpha: 0, duration: 0.6, ease: 'expo.out' }, 0.3)
+      .set(velo, { autoAlpha: 1, background: p.id === 'producto' ? '#0b2c4c' : '#dcf0fb', clipPath: `circle(0px at ${x}px ${y}px)` }, 0.35)
+      .to(velo, { clipPath: `circle(${lejos}px at ${x}px ${y}px)`, duration: 0.55, ease: 'power3.inOut' }, 0.35)
   }
 
   return (
     <div ref={scope} className="relative flex min-h-0 flex-1 flex-col">
+      <div data-velo className="invisible fixed inset-0 z-[55]" />
+      <span data-anillo className="pointer-events-none invisible fixed z-[56] size-14 -translate-1/2 rounded-full border-2 border-sky-100" />
       {/* Cielo */}
       <div className="relative min-h-[380px] flex-1">
         <div data-sol data-halo className="pointer-events-none absolute size-[300px] -translate-1/2 rounded-full bg-[radial-gradient(circle,rgb(56_189_248/0.35),transparent_65%)] md:size-[420px]" />
