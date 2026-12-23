@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { gsap, useGSAP, prefersReducedMotion } from '@/lib/gsap'
 import { cn } from '@/lib/cn'
 import { MESES } from '@/lib/fechas'
@@ -10,11 +10,16 @@ import Producto from '@/screens/Producto'
 import Mesas from '@/screens/Mesas'
 import Caja from '@/screens/Caja'
 import Personal from '@/screens/Personal'
-import { cargarPagos } from '@/lib/personal/calculo'
-import { cargarCaja } from '@/lib/caja/calculo'
+import { cargarPagos } from '@/lib/personal/guardado'
+import { cargarCaja } from '@/lib/caja/guardado'
 import { cargarMesas } from '@/lib/mesas/guardado'
 import { clave } from '@/lib/fechas'
 import { cargarProductoNoche } from '@/lib/producto/guardado'
+import { bajar } from '@/lib/nube'
+import { useAuth, puede } from '@/providers/AuthProvider'
+
+// Parte de la pantalla → nombre con que se guarda (y se da permiso) en línea.
+const EN_LINEA = { mesas: 'mesas', ventas: 'caja', personal: 'pagos', extras: 'pagos', producto: 'producto' }
 
 /**
  * Detalle de un sábado. Se abre "creciendo" desde su tarjeta del inicio
@@ -29,6 +34,23 @@ export default function Noche({ fecha, noche, fondo, el, onCerrar }) {
   const [mesasEnviado, setMesasEnviado] = useState(() => !!cargarMesas(clave(fecha))?.enviado)
   const [cajaEnviado, setCajaEnviado] = useState(() => !!cargarCaja(clave(fecha))?.enviado)
   const [pagosEnviado, setPagosEnviado] = useState(() => !!cargarPagos(clave(fecha))?.enviado)
+  const { acceso } = useAuth()
+  const [listo, setListo] = useState(0) // sube cuando llega lo último de Supabase
+
+  // Al abrir el sábado se baja lo último que mandó cada persona.
+  useEffect(() => {
+    let vivo = true
+    const k = clave(fecha)
+    bajar(k).then(() => {
+      if (!vivo) return
+      setProductoEnviado(!!cargarProductoNoche(k)?.enviado)
+      setMesasEnviado(!!cargarMesas(k)?.enviado)
+      setCajaEnviado(!!cargarCaja(k)?.enviado)
+      setPagosEnviado(!!cargarPagos(k)?.enviado)
+      setListo((n) => n + 1)
+    })
+    return () => { vivo = false }
+  }, [fecha])
 
   useGSAP(() => {
     document.documentElement.style.overflow = 'hidden'
@@ -92,7 +114,7 @@ export default function Noche({ fecha, noche, fondo, el, onCerrar }) {
       <div className="relative mx-auto -mt-7 grid max-w-[1240px] gap-3 px-4 pb-10 sm:grid-cols-2 md:-mt-10 md:grid-cols-5 md:px-8">
         {PARTES.map((p) => {
           const lista = enviadas.includes(p.id)
-          const abre = ['producto', 'mesas', 'ventas', 'personal', 'extras'].includes(p.id)
+          const abre = puede(acceso, EN_LINEA[p.id])
           return (
             <button
               key={p.id}
@@ -114,16 +136,16 @@ export default function Noche({ fecha, noche, fondo, el, onCerrar }) {
       </div>
 
       {parte === 'mesas' && (
-        <Mesas fecha={fecha} onCerrar={() => setParte(null)} onEnviado={() => setMesasEnviado(true)} />
+        <Mesas key={listo} fecha={fecha} onCerrar={() => setParte(null)} onEnviado={() => setMesasEnviado(true)} />
       )}
       {parte === 'ventas' && (
-        <Caja fecha={fecha} onCerrar={() => setParte(null)} onEnviado={() => setCajaEnviado(true)} />
+        <Caja key={listo} fecha={fecha} onCerrar={() => setParte(null)} onEnviado={() => setCajaEnviado(true)} />
       )}
       {(parte === 'personal' || parte === 'extras') && (
-        <Personal fecha={fecha} onCerrar={() => setParte(null)} onEnviado={() => setPagosEnviado(true)} />
+        <Personal key={listo} fecha={fecha} onCerrar={() => setParte(null)} onEnviado={() => setPagosEnviado(true)} />
       )}
       {parte === 'producto' && (
-        <Producto fecha={fecha} onCerrar={() => setParte(null)} onEnviado={() => setProductoEnviado(true)} />
+        <Producto key={listo} fecha={fecha} onCerrar={() => setParte(null)} onEnviado={() => setProductoEnviado(true)} />
       )}
     </div>
   )

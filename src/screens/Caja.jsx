@@ -1,8 +1,11 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { gsap, useGSAP, prefersReducedMotion } from '@/lib/gsap'
 import { cn } from '@/lib/cn'
 import { clave as claveFecha, MESES } from '@/lib/fechas'
-import { CAMPOS, calcularCaja, cargarCaja, guardarCaja } from '@/lib/caja/calculo'
+import { CAMPOS, calcularCaja } from '@/lib/caja/calculo'
+import { cargarCaja, guardarCaja } from '@/lib/caja/guardado'
+import { sumarCierres, mezclarConPaypos } from '@/lib/caja/paypos'
+import { supabase } from '@/lib/supabase'
 
 const miles = (n) => Math.round(n).toLocaleString('es-BO')
 
@@ -33,6 +36,29 @@ export default function Caja({ fecha, onCerrar, onEnviado }) {
   const [montos, setMontos] = useState(guardado?.montos ?? {})
   const [enviado, setEnviado] = useState(guardado?.enviado ?? false)
   const [activo, setActivo] = useState(null)
+  const [manuales, setManuales] = useState(guardado?.manuales ?? []) // montos corregidos a mano
+  const [cajas, setCajas] = useState(guardado?.cajas ?? 0) // cajas de PayPos sumadas
+
+  // Cierres de PayPos de esta noche: si llegaron, llenan la caja solos.
+  // Si alguien corrigió un monto a mano, se respeta lo suyo.
+  useEffect(() => {
+    let vivo = true
+    supabase.rpc('nox_caja_paypos', { p_fecha: llave }).then(({ data, error }) => {
+      if (!vivo || error) return
+      const s = sumarCierres(data ?? [])
+      if (!s) return
+      setCajas(s.cajas)
+      const previo = cargarCaja(llave) ?? {}
+      const m = mezclarConPaypos(previo.montos ?? {}, previo.manuales ?? [], s)
+      setMontos(m)
+      if (JSON.stringify(previo.montos) === JSON.stringify(m) && previo.cajas === s.cajas) return
+      const cambio = JSON.stringify(previo.montos) !== JSON.stringify(m)
+      const enviadoAhora = cambio ? false : !!previo.enviado
+      setEnviado(enviadoAhora)
+      guardarCaja(llave, { ...previo, montos: m, enviado: enviadoAhora, cajas: s.cajas })
+    })
+    return () => { vivo = false }
+  }, [llave])
   const r = calcularCaja(montos)
   const fechaTexto = `Sáb ${fecha.getDate()} ${MESES[fecha.getMonth()].slice(0, 3)}`
 
@@ -62,10 +88,11 @@ export default function Caja({ fecha, onCerrar, onEnviado }) {
 
   const poner = (id, v) => {
     const sig = { ...montos, [id]: v.replace(/[^\d]/g, '') }
-    setMontos(sig); setEnviado(false)
-    guardarCaja(llave, { montos: sig, enviado: false })
+    const man = manuales.includes(id) ? manuales : [...manuales, id]
+    setMontos(sig); setEnviado(false); setManuales(man)
+    guardarCaja(llave, { montos: sig, enviado: false, manuales: man, cajas })
   }
-  const enviar = () => { setEnviado(true); guardarCaja(llave, { montos, enviado: true }); onEnviado?.() }
+  const enviar = () => { setEnviado(true); guardarCaja(llave, { montos, enviado: true, manuales, cajas }); onEnviado?.() }
 
   return (
     <div ref={scope} className="fixed inset-0 z-[60] overflow-y-auto bg-[radial-gradient(70%_55%_at_100%_0%,#93d8fb,transparent_60%),radial-gradient(60%_50%_at_0%_100%,#b9e3f8,transparent_60%),linear-gradient(160deg,#dcf0fb,#c4e4f6)] text-ink md:overflow-hidden" data-lenis-prevent>
@@ -89,7 +116,14 @@ export default function Caja({ fecha, onCerrar, onEnviado }) {
       <div className="mx-auto flex min-h-full w-full max-w-[1240px] flex-col px-3 pt-[max(10px,env(safe-area-inset-top))] pb-6 md:h-full md:px-6 md:pt-4">
         <div className="flex shrink-0 items-center justify-between">
           <button type="button" onClick={onCerrar} className="h-11 pr-3 text-[15px] font-bold text-ocean">‹ {fechaTexto}</button>
-          <span className="text-[13px] font-black tracking-[0.18em] text-ocean/70">CAJA</span>
+          <span className="flex items-center gap-2">
+            {cajas > 0 && (
+              <span className={cn('rounded-full px-3 py-1 text-[12px] font-bold', 'bg-abyss text-sky-soft')}>
+                PayPos · {cajas} {cajas === 1 ? 'caja' : 'cajas'}
+              </span>
+            )}
+            <span className="text-[13px] font-black tracking-[0.18em] text-ocean/70">CAJA</span>
+          </span>
         </div>
 
         <div className="mt-2 grid flex-1 grid-cols-2 gap-3 md:min-h-0 md:grid-cols-4 md:grid-rows-3 md:gap-4">

@@ -63,4 +63,12 @@ pública de Supabase va en la página; lo demás en secretos de Supabase.
   = efectivo + cover + guardarropía; tarjetas al banco; QR a la cuenta) + 5 tarjetas de
   vidrio con montos grandes que se escriben ahí; la activa se hunde (neumorphism);
   Enviar con relieve. Igual que las hojas "Ingresos x venta"/"Mov efectivo" del Excel.
-- Falta: usuarios y roles, Supabase, Personal, Extras, informe.
+- En curso: guardado en línea en el MISMO Supabase de PayPos Pacha (SopScan),
+  migración en `supabase/migrations/`. Entrar con correo y clave (`screens/Acceso.jsx`,
+  `providers/AuthProvider.jsx`); solo entran las cuentas de `nox_miembros` (hoy el dueño y la administradora; el personal anota en el iPad del dueño),
+  rol admin o "parte" con sus partes (mesas, caja, pagos, producto, precios).
+  Todo dato se guarda con `guardar()`/`leer()` de `src/lib/nube.js` (equipo + tabla
+  `nox_datos`, una fila por llave `nox-<parte>-<fecha>`). Caja de la noche se llena sola
+  con los cierres de PayPos (`nox_caja_paypos`, sábado 12:00 → domingo 14:00 Bolivia;
+  suma en `lib/caja/paypos.js`); si se corrige a mano, queda lo manual.
+- Falta: informe.

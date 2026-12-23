@@ -1,7 +1,10 @@
 import Inicio from '@/screens/Inicio.jsx'
+import Acceso from '@/screens/Acceso.jsx'
+import { useAuth } from '@/providers/AuthProvider'
 
-// Por ahora solo el inicio (calendario de sábados). Acceso por usuario y
-// las partes de cada persona llegan en los próximos pasos.
+// Sin sesión (o sin permiso) → Acceso. Con permiso → inicio de sábados.
 export default function App() {
+  const { sesion, acceso } = useAuth()
+  if (!sesion || !acceso) return <Acceso />
   return <Inicio />
 }
