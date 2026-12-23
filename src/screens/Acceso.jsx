@@ -13,7 +13,7 @@ const APRETADO = 'active:shadow-[inset_5px_5px_11px_#bcd2e1,inset_-5px_-5px_11px
 
 const MENSAJES = [
   [/invalid login/i, 'Correo o clave incorrectos'],
-  [/already registered|already exists/i, 'Ese correo ya tiene cuenta'],
+  [/already registered|already exists/i, 'Ya tiene cuenta. Entra con tu clave'],
   [/signups? not allowed|disabled/i, 'Crear cuentas está cerrado'],
   [/password.*(6|short|weak)/i, 'La clave necesita 6 o más'],
   [/email.*(invalid|valid)/i, 'Revisa el correo'],
@@ -30,7 +30,7 @@ const traducir = (m = '') => (MENSAJES.find(([re]) => re.test(m)) ?? [null, 'Sin
 export default function Acceso({ entrando = false, onListo }) {
   const scope = useRef(null)
   const introHecha = useRef(false)
-  const { sesion, cargando, salir } = useAuth()
+  const { sesion, cargando, salir, recuperando, listoRecuperar } = useAuth()
   const [modo, setModo] = useState('entrar')
   const [nombre, setNombre] = useState('')
   const [correo, setCorreo] = useState('')
@@ -39,12 +39,20 @@ export default function Acceso({ entrando = false, onListo }) {
   const [msg, setMsg] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [revisarCorreo, setRevisarCorreo] = useState(false)
+  const [olvido, setOlvido] = useState(false)
+  const [enviado, setEnviado] = useState(false)
   const crear = modo === 'crear'
   const fase = cargando ? 'cargando' : entrando ? 'salida' : 'abierto'
-  const vista = sesion && !entrando ? 'espera' : revisarCorreo ? 'correo' : 'form'
+  const vista = recuperando && sesion ? 'nueva' : sesion && !entrando ? 'espera' : revisarCorreo || enviado ? 'correo' : olvido ? 'olvido' : 'form'
 
-  const titulo = vista === 'espera' ? 'En espera' : vista === 'correo' ? 'Revisa tu correo' : crear ? 'Crear cuenta' : 'Entrar'
-  const sub = vista === 'espera' ? 'El dueño debe aprobar tu cuenta.' : vista === 'correo' ? 'Confirma y vuelve a entrar.' : crear ? 'Queda lista cuando el dueño la apruebe.' : 'Cierre de cada sábado.'
+  const TEXTOS = {
+    nueva: ['Clave nueva', 'También cambia tu clave de PayPos.'],
+    espera: ['En espera', 'El dueño debe aprobar tu cuenta.'],
+    correo: ['Revisa tu correo', enviado ? 'Abre el enlace y pon tu clave nueva.' : 'Confirma y vuelve a entrar.'],
+    olvido: ['Olvidé mi clave', 'Te mandamos un enlace al correo.'],
+    form: crear ? ['Crear cuenta', 'Queda lista cuando el dueño la apruebe.'] : ['Entrar', 'Cierre de cada sábado.'],
+  }
+  const [titulo, sub] = TEXTOS[vista]
 
   // Abrir (la marca del centro se va, la hoja sube) y salir (la hoja baja).
   useGSAP(() => {
@@ -88,6 +96,10 @@ export default function Acceso({ entrando = false, onListo }) {
 
   // Entrar ↔ Crear: la píldora se desliza, el título cambia desde abajo y Nombre se abre.
   useGSAP(() => {
+    if (introHecha.current && !prefersReducedMotion()) {
+      gsap.fromTo('[data-t]', { yPercent: 110 }, { yPercent: 0, duration: 0.6, ease: 'expo.out', stagger: 0.05 })
+      gsap.fromTo('[data-a]', { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: 'expo.out', stagger: 0.04, overwrite: 'auto' })
+    }
     const pildora = scope.current?.querySelector('[data-pildora]')
     const fila = scope.current?.querySelector('[data-nombre]')
     if (!pildora || !fila) return
@@ -98,13 +110,35 @@ export default function Acceso({ entrando = false, onListo }) {
     }
     gsap.to(pildora, { xPercent: crear ? 100 : 0, duration: 0.55, ease: 'back.out(1.6)' })
     gsap.to(fila, { height: crear ? 'auto' : 0, opacity: crear ? 1 : 0, marginTop: crear ? 0 : -12, duration: 0.5, ease: 'expo.out' })
-    gsap.fromTo('[data-t]', { yPercent: 110 }, { yPercent: 0, duration: 0.6, ease: 'expo.out', stagger: 0.05 })
   }, { scope, dependencies: [crear, vista] })
 
   const temblar = () => {
     if (prefersReducedMotion()) return
     gsap.fromTo(scope.current.querySelector('[data-form]'), { x: 0 }, { keyframes: { x: [-10, 9, -6, 4, 0] }, duration: 0.45, ease: 'power2.out' })
   }
+
+  const pedirEnlace = async (e) => {
+    e.preventDefault()
+    if (ocupado) return
+    setOcupado(true); setMsg('')
+    const { error } = await supabase.auth.resetPasswordForEmail(correo.trim(), { redirectTo: location.origin + import.meta.env.BASE_URL })
+    setOcupado(false)
+    if (error) { setMsg(traducir(error.message)); temblar(); return }
+    setEnviado(true)
+  }
+
+  const guardarClave = async (e) => {
+    e.preventDefault()
+    if (ocupado) return
+    if (clave.length < 6) { setMsg('La clave necesita 6 o más'); temblar(); return }
+    setOcupado(true); setMsg('')
+    const { error } = await supabase.auth.updateUser({ password: clave })
+    setOcupado(false)
+    if (error) { setMsg(/different|same/i.test(error.message) ? 'Usa una clave distinta a la anterior' : traducir(error.message)); temblar(); return }
+    setClave(''); listoRecuperar()
+  }
+
+  const volver = () => { setOlvido(false); setEnviado(false); setRevisarCorreo(false); setModo('entrar'); setMsg('') }
 
   const cambiarModo = (m) => { if (m !== modo) { setModo(m); setMsg('') } }
 
@@ -118,7 +152,13 @@ export default function Acceso({ entrando = false, onListo }) {
       ? await supabase.auth.signUp({ email, password: clave, options: { data: { nombre: nombre.trim() }, emailRedirectTo: location.origin + import.meta.env.BASE_URL } })
       : await supabase.auth.signInWithPassword({ email, password: clave })
     setOcupado(false)
+    if (r.error && crear && /already/i.test(r.error.message)) { setModo('entrar'); setClave(''); setMsg(traducir(r.error.message)); return }
     if (r.error) { setMsg(traducir(r.error.message)); temblar(); return }
+    // Correo que ya tiene cuenta (p. ej. de PayPos): Supabase puede responder sin error
+    // pero sin identidades. Se pasa a Entrar con el aviso.
+    if (crear && r.data.user && r.data.user.identities?.length === 0) {
+      setModo('entrar'); setClave(''); setMsg('Ya tiene cuenta. Entra con tu clave'); return
+    }
     if (crear && !r.data.session) setRevisarCorreo(true) // Supabase pide confirmar el correo
   }
 
@@ -153,7 +193,29 @@ export default function Acceso({ entrando = false, onListo }) {
             <Aviso icono="⏳" texto={sesion?.user?.email} boton="Salir" onBoton={salir} />
           )}
           {vista === 'correo' && (
-            <Aviso icono="✉" texto={correo.trim()} boton="Volver" onBoton={() => { setRevisarCorreo(false); setModo('entrar') }} />
+            <Aviso icono="✉" texto={correo.trim()} boton="Volver" onBoton={volver} />
+          )}
+          {vista === 'olvido' && (
+            <form onSubmit={pedirEnlace}>
+              <div data-a>
+                <Campo icono={<IconoCorreo />} type="email" inputMode="email" placeholder="Correo" value={correo} onChange={setCorreo} autoComplete="username" required />
+              </div>
+              <p role="alert" className="mt-4 min-h-5 text-center text-[14px] font-bold text-[#e5484d]">{msg}</p>
+              <div data-a className="mt-3"><Boton ocupado={ocupado}>Enviar enlace</Boton></div>
+              <div data-a className="mt-4 flex justify-center">
+                <button type="button" onClick={volver} className="min-h-11 px-4 text-[15px] font-bold text-mute">Volver</button>
+              </div>
+            </form>
+          )}
+          {vista === 'nueva' && (
+            <form onSubmit={guardarClave}>
+              <div data-a>
+                <Campo icono={<IconoCandado />} type={verClave ? 'text' : 'password'} placeholder="Clave nueva" value={clave} onChange={setClave} autoComplete="new-password" required
+                  extra={<BotonOjo ver={verClave} onClick={() => setVerClave((v) => !v)} />} />
+              </div>
+              <p role="alert" className="mt-4 min-h-5 text-center text-[14px] font-bold text-[#e5484d]">{msg}</p>
+              <div data-a className="mt-3"><Boton ocupado={ocupado}>Guardar clave</Boton></div>
+            </form>
           )}
           {vista === 'form' && (
             <form onSubmit={enviar}>
@@ -178,16 +240,16 @@ export default function Acceso({ entrando = false, onListo }) {
                 <div data-a>
                   <Campo icono={<IconoCandado />} type={verClave ? 'text' : 'password'} placeholder="Clave" value={clave} onChange={setClave}
                     autoComplete={crear ? 'new-password' : 'current-password'} required
-                    extra={
-                      <button type="button" onClick={() => setVerClave((v) => !v)} aria-label={verClave ? 'Ocultar clave' : 'Ver clave'}
-                        className={cn('grid h-11 w-11 shrink-0 place-items-center rounded-full transition-[box-shadow,color] duration-300', HIELO, verClave ? HUNDIDO + ' text-ocean' : RELIEVE + ' text-mute')}>
-                        <IconoOjo abierto={verClave} />
-                      </button>
-                    } />
+                    extra={<BotonOjo ver={verClave} onClick={() => setVerClave((v) => !v)} />} />
                 </div>
               </div>
+              {!crear && (
+                <div className="mt-1 flex justify-end">
+                  <button type="button" onClick={() => { setOlvido(true); setMsg('') }} className="min-h-11 px-2 text-[14px] font-bold text-ocean">¿Olvidaste la clave?</button>
+                </div>
+              )}
 
-              <p role="alert" className="mt-4 min-h-5 text-center text-[14px] font-bold text-[#e5484d]">{msg}</p>
+              <p role="alert" className="mt-2 min-h-5 text-center text-[14px] font-bold text-[#e5484d]">{msg}</p>
 
               <div data-a className="mt-3">
                 <Boton ocupado={ocupado}>{crear ? 'Crear cuenta' : 'Entrar'}</Boton>
@@ -210,6 +272,15 @@ function Campo({ icono, extra, onChange, ...props }) {
         className="h-full min-w-0 flex-1 bg-transparent text-[17px] font-semibold text-ink outline-none placeholder:font-medium placeholder:text-[#8a9bb0] focus-visible:outline-none" />
       {extra}
     </label>
+  )
+}
+
+function BotonOjo({ ver, onClick }) {
+  return (
+    <button type="button" onClick={onClick} aria-label={ver ? 'Ocultar clave' : 'Ver clave'}
+      className={cn('grid h-11 w-11 shrink-0 place-items-center rounded-full transition-[box-shadow,color] duration-300', HIELO, ver ? HUNDIDO + ' text-ocean' : RELIEVE + ' text-mute')}>
+      <IconoOjo abierto={ver} />
+    </button>
   )
 }
 
