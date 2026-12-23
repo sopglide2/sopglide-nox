@@ -9,6 +9,8 @@ import { PachaTexto } from '@/components/ui/Logo'
 import Producto from '@/screens/Producto'
 import Mesas from '@/screens/Mesas'
 import Caja from '@/screens/Caja'
+import Personal from '@/screens/Personal'
+import { cargarPagos } from '@/lib/personal/calculo'
 import { cargarCaja } from '@/lib/caja/calculo'
 import { cargarMesas } from '@/lib/mesas/guardado'
 import { clave } from '@/lib/fechas'
@@ -26,6 +28,7 @@ export default function Noche({ fecha, noche, fondo, el, onCerrar }) {
   const [productoEnviado, setProductoEnviado] = useState(() => !!cargarProductoNoche(clave(fecha))?.enviado)
   const [mesasEnviado, setMesasEnviado] = useState(() => !!cargarMesas(clave(fecha))?.enviado)
   const [cajaEnviado, setCajaEnviado] = useState(() => !!cargarCaja(clave(fecha))?.enviado)
+  const [pagosEnviado, setPagosEnviado] = useState(() => !!cargarPagos(clave(fecha))?.enviado)
 
   useGSAP(() => {
     document.documentElement.style.overflow = 'hidden'
@@ -51,7 +54,7 @@ export default function Noche({ fecha, noche, fondo, el, onCerrar }) {
     tl.current.timeScale(1.6).reverse()
   }
 
-  const extra = [productoEnviado && 'producto', mesasEnviado && 'mesas', cajaEnviado && 'ventas'].filter(Boolean)
+  const extra = [productoEnviado && 'producto', mesasEnviado && 'mesas', cajaEnviado && 'ventas', pagosEnviado && 'personal', pagosEnviado && 'extras'].filter(Boolean)
   const enviadas = [...new Set([...noche.enviadas, ...extra])]
   const listas = enviadas.length
 
@@ -89,7 +92,7 @@ export default function Noche({ fecha, noche, fondo, el, onCerrar }) {
       <div className="relative mx-auto -mt-7 grid max-w-[1240px] gap-3 px-4 pb-10 sm:grid-cols-2 md:-mt-10 md:grid-cols-5 md:px-8">
         {PARTES.map((p) => {
           const lista = enviadas.includes(p.id)
-          const abre = p.id === 'producto' || p.id === 'mesas' || p.id === 'ventas'
+          const abre = ['producto', 'mesas', 'ventas', 'personal', 'extras'].includes(p.id)
           return (
             <button
               key={p.id}
@@ -115,6 +118,9 @@ export default function Noche({ fecha, noche, fondo, el, onCerrar }) {
       )}
       {parte === 'ventas' && (
         <Caja fecha={fecha} onCerrar={() => setParte(null)} onEnviado={() => setCajaEnviado(true)} />
+      )}
+      {(parte === 'personal' || parte === 'extras') && (
+        <Personal fecha={fecha} onCerrar={() => setParte(null)} onEnviado={() => setPagosEnviado(true)} />
       )}
       {parte === 'producto' && (
         <Producto fecha={fecha} onCerrar={() => setParte(null)} onEnviado={() => setProductoEnviado(true)} />
