@@ -10,6 +10,7 @@ import Producto from '@/screens/Producto'
 import Mesas from '@/screens/Mesas'
 import Caja from '@/screens/Caja'
 import Personal from '@/screens/Personal'
+import Resumen from '@/screens/Resumen'
 import { cargarPagos } from '@/lib/personal/guardado'
 import { cargarCaja } from '@/lib/caja/guardado'
 import { cargarMesas } from '@/lib/mesas/guardado'
@@ -111,7 +112,7 @@ export default function Noche({ fecha, noche, fondo, el, onCerrar }) {
         </div>
       </div>
 
-      <div className="relative mx-auto -mt-7 grid max-w-[1240px] gap-3 px-4 pb-10 sm:grid-cols-2 md:-mt-10 md:grid-cols-5 md:px-8">
+      <div className="relative mx-auto -mt-7 grid max-w-[1240px] gap-3 px-4 pb-4 sm:grid-cols-2 md:-mt-10 md:grid-cols-5 md:px-8">
         {PARTES.map((p) => {
           const lista = enviadas.includes(p.id)
           const abre = puede(acceso, EN_LINEA[p.id])
@@ -135,6 +136,24 @@ export default function Noche({ fecha, noche, fondo, el, onCerrar }) {
         })}
       </div>
 
+      {acceso?.rol === 'admin' && (
+        <div className="relative mx-auto max-w-[1240px] px-4 pb-12 md:px-8">
+          <button
+            type="button"
+            data-parte
+            onClick={() => setParte('resumen')}
+            className="flex min-h-[88px] w-full items-center justify-between rounded-[24px] border border-white/15 bg-[linear-gradient(120deg,#0c2a4a,#061221)] px-5 text-left text-white shadow-[0_24px_44px_-26px_rgb(0_0_0/0.8)] transition-transform active:scale-[0.99] md:min-h-[104px] md:px-7"
+          >
+            <span>
+              <span className="block text-[13px] font-extrabold tracking-[0.18em] text-sky-soft uppercase">Resumen</span>
+              <span className="block text-[20px] font-black tracking-[-0.03em] md:text-[24px]">Ganancia y PDF</span>
+            </span>
+            <span className="text-[15px] font-bold text-sky-soft">{listas === 5 ? 'Listo' : `Faltan ${5 - listas}`} ›</span>
+          </button>
+        </div>
+      )}
+
+      {parte === 'resumen' && <Resumen key={listo} fecha={fecha} onCerrar={() => setParte(null)} />}
       {parte === 'mesas' && (
         <Mesas key={listo} fecha={fecha} onCerrar={() => setParte(null)} onEnviado={() => setMesasEnviado(true)} />
       )}
