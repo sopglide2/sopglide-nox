@@ -122,3 +122,6 @@
       linear-gradient(#000 0 0) top / 100% calc(100% - var(--diente) + 1px) no-repeat;
   }
 }
+
+/* Barrita de carga del acceso */
+@keyframes nox-carga { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }

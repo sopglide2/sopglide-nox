@@ -64,7 +64,8 @@ pública de Supabase va en la página; lo demás en secretos de Supabase.
   vidrio con montos grandes que se escriben ahí; la activa se hunde (neumorphism);
   Enviar con relieve. Igual que las hojas "Ingresos x venta"/"Mov efectivo" del Excel.
 - En curso: guardado en línea en el MISMO Supabase de PayPos Pacha (SopScan),
-  migración en `supabase/migrations/`. Entrar con correo y clave (`screens/Acceso.jsx`,
+  migración en `supabase/migrations/`. Entrar o crear cuenta (`screens/Acceso.jsx`, tarjeta neumorphism;
+  una cuenta nueva no ve nada hasta estar en `nox_miembros`;
   `providers/AuthProvider.jsx`); solo entran las cuentas de `nox_miembros` (hoy el dueño y la administradora; el personal anota en el iPad del dueño),
   rol admin o "parte" con sus partes (mesas, caja, pagos, producto, precios).
   Todo dato se guarda con `guardar()`/`leer()` de `src/lib/nube.js` (equipo + tabla
