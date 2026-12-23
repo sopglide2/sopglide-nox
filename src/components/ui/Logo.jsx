@@ -12,14 +12,14 @@ export default function PachaLogo({ className }) {
 }
 
 /** Marca del sistema, aparte del logo de Pacha. */
-export function SopglideNox({ className }) {
+export function MarcaNox({ className }) {
   return (
     <div className={cn('flex items-center gap-2 text-white', className)}>
       <span className="relative grid h-8 w-8 place-items-center overflow-hidden rounded-[10px] bg-abyss ring-1 ring-white/15">
         <span className="absolute inset-0 bg-[radial-gradient(80%_80%_at_80%_10%,rgb(56_189_248/0.9),transparent_60%)]" />
         <span className="relative h-3.5 w-3.5 rounded-full bg-sky-soft shadow-[inset_-4px_-2px_0_0_var(--color-abyss)]" />
       </span>
-      <span className="text-[15px] font-extrabold tracking-[-0.02em]">Sopglide Nox</span>
+      <span className="text-[15px] font-extrabold tracking-[-0.02em]">Nox</span>
     </div>
   )
 }

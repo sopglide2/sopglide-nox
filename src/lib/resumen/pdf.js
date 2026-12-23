@@ -42,7 +42,7 @@ export function armarPdf(fecha, r) {
   doc.setTextColor(255).setFont('helvetica', 'bold').setFontSize(9)
   doc.text('PACHA SUNSET  ·  CIERRE DE LA NOCHE', M, 12)
   doc.setFontSize(20).text(titulo, M, 24)
-  doc.setFontSize(9).setFont('helvetica', 'normal').text('Sopglide Nox', W - M, 12, { align: 'right' })
+  doc.setFontSize(9).setFont('helvetica', 'normal').text('Nox', W - M, 12, { align: 'right' })
 
   // Ganancia
   y = 44

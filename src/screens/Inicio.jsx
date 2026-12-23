@@ -4,7 +4,7 @@ import { bs } from '@/lib/formato'
 import { sabadosAlrededor, clave, diasHasta } from '@/lib/fechas'
 import { NOCHES_EJEMPLO } from '@/data/ejemplo'
 import { PARTES } from '@/data/partes'
-import PachaLogo, { SopglideNox } from '@/components/ui/Logo'
+import PachaLogo, { MarcaNox } from '@/components/ui/Logo'
 import NocheCard from '@/components/inicio/NocheCard'
 import Noche from '@/screens/Noche'
 
@@ -103,7 +103,7 @@ export default function Inicio() {
       <div aria-hidden className="fondo-banda" />
       <header data-hd className="relative mx-auto flex w-full max-w-[1240px] shrink-0 items-center justify-between gap-3 px-4 md:px-8">
         <PachaLogo />
-        <SopglideNox />
+        <MarcaNox />
       </header>
 
       <div

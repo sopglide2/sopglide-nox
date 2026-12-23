@@ -1,4 +1,4 @@
-# Sopglide Nox — guía del proyecto
+# Nox — guía del proyecto
 
 Cierre de cada sábado de Pacha Sunset. Cada persona entra con su usuario y
 manda su parte (Mesas, Ventas, Personal, Extras, Producto). La admin ve en el
@@ -28,7 +28,7 @@ pública de Supabase va en la página; lo demás en secretos de Supabase.
 ## Comandos
 
 - `npm install`, `npm run dev`, `npm run build`, `npm test` (`tests/`).
-- Publicación: al unir a `main`, `.github/workflows/publicar.yml` prueba,
+- Publicación (la app se llama solo "Nox"; la dirección sigue con `sopglide-nox`): al unir a `main`, `.github/workflows/publicar.yml` prueba,
   compila y publica en https://sopglide2.github.io/sopglide-nox/
   (`base: '/sopglide-nox/'`).
 

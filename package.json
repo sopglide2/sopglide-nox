@@ -1,9 +1,9 @@
 {
-  "name": "sopglide-nox",
+  "name": "nox",
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Sopglide Nox: cierre de cada sábado. Cada persona manda su parte y la admin ve todo listo.",
+  "description": "Nox: cierre de cada sábado. Cada persona manda su parte y la admin ve todo listo.",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
