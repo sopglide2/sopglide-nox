@@ -3,7 +3,7 @@ import { gsap, useGSAP, prefersReducedMotion } from '@/lib/gsap'
 import { cn } from '@/lib/cn'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/providers/AuthProvider'
-import PachaLogo, { SopglideNox } from '@/components/ui/Logo'
+import PachaLogo, { MarcaNox } from '@/components/ui/Logo'
 
 // Neumorphism sobre la hoja hielo: luz arriba-izquierda, sombra abajo-derecha.
 const HIELO = 'bg-[#e3eef6]'
@@ -167,7 +167,7 @@ export default function Acceso({ entrando = false, onListo }) {
       {/* Marca al centro mientras carga; se va cuando sube la hoja */}
       <div data-splash className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-6">
         <PachaLogo className="scale-[1.6]" />
-        <div className="mt-6"><SopglideNox /></div>
+        <div className="mt-6"><MarcaNox /></div>
         <span className={cn('mt-2 h-1 w-24 overflow-hidden rounded-full bg-white/15 transition-opacity', cargando ? 'opacity-100' : 'opacity-0')}>
           <span className="block h-full w-1/3 animate-[nox-carga_1.1s_ease-in-out_infinite] rounded-full bg-sky" />
         </span>
@@ -177,7 +177,7 @@ export default function Acceso({ entrando = false, onListo }) {
       <div data-noche className="relative flex flex-col px-6 pt-[max(18px,env(safe-area-inset-top))] pb-7 md:w-[46%] md:px-12 md:pb-14">
         <header className="flex items-center justify-between">
           <PachaLogo />
-          <SopglideNox />
+          <MarcaNox />
         </header>
         <div className="mt-7 md:mt-auto">
           <p className="overflow-hidden pb-1"><span data-t className="block text-[46px] leading-[0.95] font-black tracking-[-0.06em] text-white md:text-[88px]">{titulo}</span></p>
