@@ -111,6 +111,21 @@ export default function Resumen({ fecha, onCerrar }) {
           ))}
         </ul>
 
+        {/* Pachamama: quién le manda la mitad a quién */}
+        {r.detalle.mesas.envios.length > 0 && (
+          <div data-t className="mt-6 rounded-[22px] border border-white/80 bg-white/70 px-4 py-3 shadow-[0_18px_36px_-26px_rgb(3_60_110/0.5)] md:px-6">
+            <p className="text-[12px] font-black tracking-[0.18em] text-ocean">PACHAMAMA · DEPÓSITOS</p>
+            <ul className="mt-1">
+              {r.detalle.mesas.envios.map((e) => (
+                <li key={e.de + e.a} className="flex min-h-11 items-center justify-between gap-3 border-b border-ocean/10 last:border-b-0">
+                  <span className="text-[15px] font-bold text-ink/80">{e.de} <span className="text-ocean">→</span> {e.a}</span>
+                  <b className="text-[17px] font-black tabular">Bs. {miles(e.monto)}</b>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         {faltan.length > 0 && (
           <p data-t className="mt-5 rounded-[16px] bg-warn/15 px-4 py-3 text-[14px] font-bold text-[#92400e]">
             Sin enviar: {faltan.map((k) => NOMBRES[k]).join(', ')}

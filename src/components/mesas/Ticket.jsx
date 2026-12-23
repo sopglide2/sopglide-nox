@@ -7,9 +7,10 @@ import { pagado } from '@/lib/mesas/calculo'
 
 const cuentaDe = (l) => l.cuenta || 'ps'
 const GRUPOS = [
-  { id: 'ps', cuentas: ['ps'], titulo: 'PACHAMAMA · PACHA', depositar: 'Depositar a MAMA' },
-  { id: 'mama', cuentas: ['mama'], titulo: 'PACHAMAMA · MAMA', depositar: 'Depositar a Pacha' },
-  { id: 'parthium', cuentas: ['parthium'], titulo: 'PACHAMAMA · PARTHIUM', depositar: 'Depositar a Pacha' },
+  { id: 'ps', cuentas: ['ps'], titulo: 'PACHAMAMA · PACHA', depositar: ['Depositar a MAMA'] },
+  { id: 'mama', cuentas: ['mama'], titulo: 'PACHAMAMA · MAMA', depositar: ['Depositar a Pacha'] },
+  // Parthium manda una mitad a MAMA y la otra a Pacha.
+  { id: 'parthium', cuentas: ['parthium'], titulo: 'PACHAMAMA · PARTHIUM', depositar: ['Depositar a MAMA', 'Depositar a Pacha'] },
 ]
 
 /** Ticket de caja que se va "imprimiendo" con cada mesa y suma solo. */
@@ -63,10 +64,12 @@ export default function Ticket({ lineas, r, fecha, enviado, onEnviar, className 
                   </div>
                 ))}
               </div>
-              <div className="mt-2 flex items-baseline justify-between border-t border-sky-200 pt-2">
-                <span className="text-[14px] font-extrabold">{g.depositar}</span>
-                <b className="text-[17px] font-black text-ocean">{bs(total / 2)}</b>
-              </div>
+              {g.depositar.map((d, i) => (
+                <div key={d} className={cn('flex items-baseline justify-between', i ? 'mt-1' : 'mt-2 border-t border-sky-200 pt-2')}>
+                  <span className="text-[14px] font-extrabold">{d}</span>
+                  <b className="text-[17px] font-black text-ocean">{bs(total / 2)}</b>
+                </div>
+              ))}
             </div>
           )
         }) : (

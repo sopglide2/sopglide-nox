@@ -53,7 +53,7 @@ export function calcularMesas(mesas) {
   const lista = Object.values(mesas ?? {}).filter((m) => pagado(m) > 0)
   const porArea = Object.fromEntries(AREAS.map((a) => [a.id, 0]))
   const porCuenta = Object.fromEntries(CUENTAS.map((c) => [c.id, 0]))
-  let cobrado = 0, pachamama = 0, aMama = 0, aSunset = 0, porCobrar = 0, comision = 0, sinResolver = 0
+  let cobrado = 0, pachamama = 0, aMama = 0, aSunset = 0, mamaAPacha = 0, parthiumAPacha = 0, parthiumAMama = 0, porCobrar = 0, comision = 0, sinResolver = 0
   for (const m of lista) {
     const pm = !!comboDe(m.combo)?.pm
     for (const p of pagosDe(m)) {
@@ -66,6 +66,8 @@ export function calcularMesas(mesas) {
         pachamama += monto
         if (c === 'ps') aMama += monto / 2
         else aSunset += monto / 2
+        if (c === 'mama') mamaAPacha += monto / 2
+        if (c === 'parthium') { parthiumAPacha += monto / 2; parthiumAMama += monto / 2 }
       }
     }
     const e = estado(m)
@@ -81,6 +83,15 @@ export function calcularMesas(mesas) {
     mama: r2(pachamama / 2),
     aMama: r2(aMama),
     aSunset: r2(aSunset),
+    // Quién envía la mitad de Pachamama a quién (dueño, 23/12):
+    // entró a Pacha → Pacha manda 50% a MAMA; entró a MAMA → MAMA manda 50% a Pacha;
+    // entró a Parthium → Parthium manda una mitad a MAMA y la otra a Pacha.
+    envios: [
+      { de: 'Pacha Sunset', a: 'MAMA', monto: r2(aMama) },
+      { de: 'MAMA', a: 'Pacha Sunset', monto: r2(mamaAPacha) },
+      { de: 'Parthium', a: 'MAMA', monto: r2(parthiumAMama) },
+      { de: 'Parthium', a: 'Pacha Sunset', monto: r2(parthiumAPacha) },
+    ].filter((e) => e.monto > 0),
     porCobrar: r2(porCobrar),
     comision: r2(comision),
     sinResolver,

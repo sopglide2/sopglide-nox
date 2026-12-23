@@ -142,8 +142,7 @@ export function armarPdf(fecha, r) {
     body: [
       ...CUENTAS.filter((k) => ms.porCuenta[k.id]).map((k) => [k.nombre, monto(ms.porCuenta[k.id])]),
       ['Pachamama cobrado', monto(ms.pachamama)],
-      ['Depositar a MAMA (entró a Pacha)', monto(ms.aMama)],
-      ['Depositar a Pacha (entró a otra)', monto(ms.aSunset)],
+      ...ms.envios.map((e) => [`${e.de} deposita a ${e.a}`, monto(e.monto)]),
       total('Saldo Pacha Sunset', monto(ms.saldoSunset)),
       ...(ms.porCobrar ? [['Por cobrar (paga después)', monto(ms.porCobrar)]] : []),
       ...(ms.comision ? [['Comisión', monto(ms.comision)]] : []),
