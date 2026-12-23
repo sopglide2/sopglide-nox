@@ -75,4 +75,9 @@ pública de Supabase va en la página; lo demás en secretos de Supabase.
   código en `supabase/functions/`), que recibe la sesión de Nox y pregunta a jarvis-mesas
   (`nox_mi_acceso`) si tiene permiso de caja; sábado 12:00 → domingo 14:00 Bolivia;
   suma en `lib/caja/paypos.js`; si se corrige a mano, queda lo manual.
-- Falta: informe.
+- Hecho: Resumen (sábado → Resumen, solo admin; `screens/Resumen.jsx`, `lib/resumen/`) =
+  "cascada": ganancia grande y barras que bajan de Ventas + Mesas − Producto − Personal −
+  Extras = Resultado (lo mismo que el Excel) − 50% MAMA (mitad de todo Pachamama, sin
+  importar la cuenta) = Ganancia de Pacha. "Descargar PDF" (jsPDF, se arma en el equipo):
+  resumen, ventas, cada mesa, por área y por cuenta, personal y extras con su firma,
+  producto. En iPad abre Compartir (Guardar en Archivos, WhatsApp).
