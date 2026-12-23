@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { calcularPagos, totalExtra } from '../src/lib/personal/calculo.js'
 import { lineaDeTiempo, hastaMomento, duracion, caminoTrazo } from '../src/lib/personal/firma.js'
 
-test('almuerzo 12 × 20 = 240', () => {
+test('gasto extra: monto directo (y filas viejas cantidad × precio)', () => {
+  assert.equal(totalExtra({ concepto: 'Taxi', monto: '40' }), 40)
   assert.equal(totalExtra({ cantidad: '12', precio: '20' }), 240)
   assert.equal(totalExtra({ precio: '150' }), 150)
   assert.equal(totalExtra({ cantidad: '3', precio: '12,5' }), 37.5)
@@ -13,7 +14,7 @@ test('total de la planilla y firmas', () => {
   const firma = { trazos: [{ puntos: [{ x: 1, y: 1, p: 0.5, t: 0 }] }] }
   const r = calcularPagos(
     [{ monto: '300', firma }, { monto: '250' }, { monto: '' }],
-    [{ cantidad: '12', precio: '20', firma }],
+    [{ concepto: 'Almuerzo', monto: '240', firma }],
   )
   assert.equal(r.totalPersonal, 550)
   assert.equal(r.totalExtras, 240)

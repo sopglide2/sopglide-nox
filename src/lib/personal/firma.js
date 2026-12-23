@@ -4,7 +4,7 @@
 import { getStroke } from 'perfect-freehand'
 
 export const ANCHO = 600
-export const ALTO = 220
+export const ALTO = 250
 
 // Afinado para que se vea como tinta de pluma fina (estilo firma en Procreate):
 // trazo delgado, más grueso al apretar, puntas que se afinan y curvas suaves.

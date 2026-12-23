@@ -10,7 +10,7 @@ const vacias = (tipo, n) => Array.from({ length: n }, () => nuevaFila(tipo))
 
 /**
  * Parte "Pagos": planilla de firmas de la noche.
- * Personal (nombre, monto, firma) y Extras (gasto, cantidad × precio, firma).
+ * Personal (nombre, monto, firma) y Extras (gasto, monto, firma).
  * Cada uno firma en el iPad con el Apple Pencil ahí mismo, en su línea.
  */
 export default function Personal({ fecha, onCerrar, onEnviado }) {
@@ -53,8 +53,8 @@ export default function Personal({ fecha, onCerrar, onEnviado }) {
         <h3 className="text-[13px] font-black tracking-[0.18em] text-ocean uppercase">{titulo}</h3>
         <p className="text-[22px] font-black tracking-[-0.03em] tabular md:text-[26px]"><span className="text-[13px] font-bold text-ocean/50">Bs. </span>{miles(total)}</p>
       </header>
-      <div className={cn('mt-2 hidden border-b border-ocean/15 pb-2 text-[11px] font-bold tracking-[0.08em] text-ocean/45 uppercase md:grid md:gap-x-3', tipo === 'extra' ? 'md:grid-cols-[28px_1fr_64px_96px_110px_210px]' : 'md:grid-cols-[28px_1fr_150px_210px]')}>
-        {cabeza.map((c, i) => <span key={i} className={cn(i > 1 && i < cabeza.length - 1 && 'text-right', i === cabeza.length - 1 && 'text-center')}>{c}</span>)}
+      <div className="mt-2 hidden border-b border-ocean/15 pb-2 text-[11px] font-bold tracking-[0.08em] text-ocean/45 uppercase md:grid md:grid-cols-[28px_minmax(0,240px)_120px_1fr] md:gap-x-5">
+        {cabeza.map((c, i) => <span key={i} className={cn(i === 2 && 'text-right', i === 3 && 'text-center')}>{c}</span>)}
       </div>
       <ul>
         {filas.map((f, i) => (
@@ -97,7 +97,7 @@ export default function Personal({ fecha, onCerrar, onEnviado }) {
 
         <div className="mt-3 grid gap-3 md:mt-4 md:gap-4">
           {seccion('Personal', 'personal', personal, r.totalPersonal, ['#', 'Nombre', 'Monto', 'Firma'])}
-          {seccion('Extras', 'extra', extras, r.totalExtras, ['#', 'Gasto', 'Cant.', 'Precio', 'Total', 'Firma'])}
+          {seccion('Extras', 'extra', extras, r.totalExtras, ['#', 'Gasto', 'Monto', 'Firma'])}
         </div>
 
         <button

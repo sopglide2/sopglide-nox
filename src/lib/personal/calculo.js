@@ -1,11 +1,11 @@
 // Pagos al personal y gastos extra de la noche.
-// Personal: nombre + monto + firma. Extras: concepto + cantidad × precio + firma.
+// Personal: nombre + monto + firma. Extras: gasto (taxi, almuerzo) + monto + firma.
 
 const num = (v) => Number(String(v ?? '').replace(',', '.').replace(/[^\d.]/g, '')) || 0
 const r2 = (n) => Math.round(n * 100) / 100
 
-/** Total de un gasto extra: "Almuerzo 12 × 20" = 240. Sin cantidad cuenta como 1. */
-export const totalExtra = (e) => r2((num(e.cantidad) || 1) * num(e.precio))
+/** Monto de un gasto extra (las filas viejas con cantidad × precio siguen sumando). */
+export const totalExtra = (e) => r2(e.monto != null && e.monto !== '' ? num(e.monto) : (num(e.cantidad) || 1) * num(e.precio))
 
 /** Totales de la planilla y cuántas firmas faltan. */
 export function calcularPagos(personal = [], extras = []) {

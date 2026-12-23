@@ -9,7 +9,7 @@ const TINTA = '#16130f'
 export function FirmaVista({ firma, className }) {
   return (
     <svg viewBox={`0 0 ${ANCHO} ${ALTO}`} className={className} aria-label="Firma">
-      {firma.trazos.map((t, i) => <path key={i} d={caminoTrazo(t, 3)} fill={TINTA} />)}
+      {firma.trazos.map((t, i) => <path key={i} d={caminoTrazo(t, 2.2)} fill={TINTA} />)}
     </svg>
   )
 }
@@ -114,7 +114,7 @@ export default function PadFirma({ inicial, pie, onListo, onBorrar }) {
         <svg
           ref={svg}
           viewBox={`0 0 ${ANCHO} ${ALTO}`}
-          className="relative block aspect-[600/220] w-full cursor-crosshair touch-none select-none"
+          className="relative block aspect-[600/250] w-full cursor-crosshair touch-none select-none"
           onPointerDown={bajar}
           onPointerMove={mover}
           onPointerUp={subir}
