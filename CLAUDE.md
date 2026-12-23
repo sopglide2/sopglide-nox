@@ -75,6 +75,11 @@ pública de Supabase va en la página; lo demás en secretos de Supabase.
   código en `supabase/functions/`), que recibe la sesión de Nox y pregunta a jarvis-mesas
   (`nox_mi_acceso`) si tiene permiso de caja; sábado 12:00 → domingo 14:00 Bolivia;
   suma en `lib/caja/paypos.js`; si se corrige a mano, queda lo manual.
+- Hecho: pantalla del sábado = "atardecer" (el dueño lo eligió entre 5 ideas; las tarjetas
+  blancas le parecían comunes). `components/noche/Atardecer.jsx`: las 5 partes en un arco
+  (en celular baja por la izquierda) con su monto; el sol avanza según cuántas partes se
+  mandaron y se refleja en el mar de abajo (total "Entró" y botón Resumen). Tocar una parte
+  lleva el sol hasta ella y la abre. Montos con `calcularResumen`.
 - Hecho: Resumen (sábado → Resumen, solo admin; `screens/Resumen.jsx`, `lib/resumen/`) =
   "cascada": ganancia grande y barras que bajan de Ventas + Mesas − Producto − Personal −
   Extras = Resultado (lo mismo que el Excel) − 50% MAMA (mitad de todo Pachamama, sin

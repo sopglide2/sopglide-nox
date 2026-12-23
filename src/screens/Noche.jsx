@@ -1,10 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { gsap, useGSAP, prefersReducedMotion } from '@/lib/gsap'
 import { cn } from '@/lib/cn'
 import { MESES } from '@/lib/fechas'
 import { PARTES } from '@/data/partes'
 import { FONDOS } from '@/components/inicio/NocheCard'
 import CountUp from '@/components/ui/CountUp'
+import Atardecer from '@/components/noche/Atardecer'
+import { calcularResumen } from '@/lib/resumen/calculo'
+import { PRECIOS_BASE } from '@/data/precios'
 import { PachaTexto } from '@/components/ui/Logo'
 import Producto from '@/screens/Producto'
 import Mesas from '@/screens/Mesas'
@@ -15,7 +18,7 @@ import { cargarPagos } from '@/lib/personal/guardado'
 import { cargarCaja } from '@/lib/caja/guardado'
 import { cargarMesas } from '@/lib/mesas/guardado'
 import { clave } from '@/lib/fechas'
-import { cargarProductoNoche } from '@/lib/producto/guardado'
+import { cargarPrecios, cargarProductoNoche } from '@/lib/producto/guardado'
 import { bajar } from '@/lib/nube'
 import { useAuth, puede } from '@/providers/AuthProvider'
 
@@ -65,8 +68,8 @@ export default function Noche({ fecha, noche, fondo, el, onCerrar }) {
         borderRadius: 32, duration: 0.85, ease: 'expo.inOut',
       })
       .fromTo('[data-fondo]', { opacity: 0 }, { opacity: 1, duration: 0.5 }, 0)
+      .fromTo('[data-noche]', { opacity: 0 }, { opacity: 1, duration: 0.6 }, 0.3)
       .fromTo('[data-t]', { y: 28, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, stagger: 0.06, ease: 'expo.out' }, 0.55)
-      .fromTo('[data-parte]', { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, stagger: 0.06, ease: 'expo.out' }, 0.7)
     return () => { document.documentElement.style.overflow = '' }
   }, { scope })
 
@@ -81,77 +84,64 @@ export default function Noche({ fecha, noche, fondo, el, onCerrar }) {
   const enviadas = [...new Set([...noche.enviadas, ...extra])]
   const listas = enviadas.length
 
+  // Monto de cada parte (lo que ya está guardado en el equipo o bajó de Supabase).
+  const r = useMemo(() => {
+    const k = clave(fecha)
+    return calcularResumen({
+      mesas: cargarMesas(k), caja: cargarCaja(k), pagos: cargarPagos(k), producto: cargarProductoNoche(k),
+      precios: { ...PRECIOS_BASE, ...cargarPrecios() },
+    })
+  }, [fecha, listo, parte, listas]) // eslint-disable-line react-hooks/exhaustive-deps
+  const MONTO = { mesas: r.preventa, ventas: r.ventas, personal: r.personal, extras: r.extras, producto: r.producto }
+  const partes = PARTES.map((p) => ({
+    id: p.id, nombre: p.nombre, monto: MONTO[p.id], lista: enviadas.includes(p.id), abre: puede(acceso, EN_LINEA[p.id]),
+  }))
+  const total = noche.cerrada ? (r.resultado || noche.resultado || 0) : (r.ingresos || noche.entro || 0)
+
   return (
     <div ref={scope} className="fixed inset-0 z-50 overflow-y-auto overscroll-contain" data-lenis-prevent>
       <div data-fondo className="fixed inset-0 bg-[linear-gradient(165deg,#12406a,#0b2c4c_40%,#08192d_75%,#061221)]" />
       <div
         ref={hero}
-        className="grano relative overflow-hidden text-white"
+        className="relative flex min-h-[100dvh] flex-col overflow-hidden text-white"
         style={{ background: FONDOS[fondo] }}
       >
-        <div className="mx-auto max-w-[1240px] px-4 pt-[max(18px,env(safe-area-inset-top))] pb-12 md:px-8 md:pb-14">
+        {/* El hero llega con el color de su tarjeta y se vuelve cielo de noche */}
+        <div data-noche className="absolute inset-0 bg-[radial-gradient(55rem_34rem_at_0%_-10%,rgb(56_189_248/0.45),transparent_62%),linear-gradient(165deg,#12406a,#0b2c4c_45%,#08192d_80%,#061221)]" />
+        <div className="relative mx-auto w-full max-w-[1240px] px-4 pt-[max(18px,env(safe-area-inset-top))] md:px-8">
           <div className="flex items-center justify-between">
             <button data-t type="button" onClick={cerrar} className="h-11 text-[16px] font-bold text-white/90 capitalize">‹ {MESES[fecha.getMonth()]}</button>
             <PachaTexto className="h-7 opacity-90 md:h-9" />
           </div>
-          <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
-            <h2 data-t className="text-[26px] leading-none font-black tracking-[-0.04em] md:text-[34px]">
-              Sáb {fecha.getDate()} <span className="font-bold opacity-70">{MESES[fecha.getMonth()].slice(0, 3)}</span>
-            </h2>
-            <div data-t className="flex gap-2">
-              <div className="rounded-[16px] border border-white/25 bg-white/15 px-3 py-2">
-                <p className="text-[11px] font-bold opacity-85">{noche.cerrada ? 'Resultado' : 'Entró'}</p>
-                <CountUp value={noche.cerrada ? noche.resultado : noche.entro} prefix="Bs. " delay={0.6} className="block text-[18px] font-black tracking-[-0.03em] md:text-[22px]" />
-              </div>
-              <div className="rounded-[16px] border border-white/25 bg-white/15 px-3 py-2">
-                <p className="text-[11px] font-bold opacity-85">Partes</p>
-                <p className="text-[18px] font-black tracking-[-0.03em] md:text-[22px]">{listas} de 5</p>
-              </div>
+          <h2 data-t className="mt-1 text-[26px] leading-none font-black tracking-[-0.04em] md:text-[34px]">
+            Sáb {fecha.getDate()} <span className="font-bold opacity-60">{MESES[fecha.getMonth()].slice(0, 3)}</span>
+          </h2>
+        </div>
+
+        <Atardecer key={listo} partes={partes} activa={parte} retraso={el && !prefersReducedMotion() ? 0.7 : 0.1} onAbrir={setParte}>
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div data-t>
+              <p className="text-[12px] font-extrabold tracking-[0.18em] text-sky-300 uppercase md:text-[13px]">
+                {noche.cerrada ? 'Resultado' : 'Entró'} · {listas} de 5
+              </p>
+              <CountUp value={total} prefix="Bs. " delay={0.6} className="mt-1 block text-[40px] leading-none font-black tracking-[-0.05em] md:text-[64px]" />
             </div>
+            {acceso?.rol === 'admin' && (
+              <button
+                data-t
+                type="button"
+                onClick={() => setParte('resumen')}
+                className="flex h-14 items-center gap-3 rounded-full bg-sky-50 px-6 text-[16px] font-extrabold text-abyss shadow-[0_18px_40px_-20px_rgb(125_211_252/0.7)] transition-transform active:scale-[0.97]"
+              >
+                Resumen
+                <span className={cn('text-[13px] font-bold', listas === 5 ? 'text-ocean' : 'text-amber-700')}>
+                  {listas === 5 ? 'Listo ›' : `Faltan ${5 - listas}`}
+                </span>
+              </button>
+            )}
           </div>
-        </div>
+        </Atardecer>
       </div>
-
-      <div className="relative mx-auto -mt-7 grid max-w-[1240px] gap-3 px-4 pb-4 sm:grid-cols-2 md:-mt-10 md:grid-cols-5 md:px-8">
-        {PARTES.map((p) => {
-          const lista = enviadas.includes(p.id)
-          const abre = puede(acceso, EN_LINEA[p.id])
-          return (
-            <button
-              key={p.id}
-              type="button"
-              data-parte
-              disabled={!abre}
-              onClick={() => abre && setParte(p.id)}
-              className={cn('flex min-h-[96px] md:min-h-[132px] flex-col rounded-[24px] border border-line bg-white p-4 text-left shadow-[0_18px_40px_-26px_rgb(7_16_28/0.35)]', !lista && 'ring-2 ring-warn/60', abre && 'transition-transform active:scale-[0.98]')}
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-[13px] font-extrabold tracking-[0.06em] text-ocean uppercase">{p.nombre}</span>
-                <span className={cn('grid h-6 w-6 place-items-center rounded-full text-[12px] font-black text-white', lista ? 'bg-abyss' : 'bg-warn')}>{lista ? '✓' : '!'}</span>
-              </div>
-              <p className="mt-auto text-[20px] leading-tight font-black tracking-[-0.03em]">{p.detalle}</p>
-              <p className="text-[13px] font-semibold text-mute">{lista ? 'Enviado' : 'Sin enviar'}{abre && <span className="text-ocean"> · Abrir ›</span>}</p>
-            </button>
-          )
-        })}
-      </div>
-
-      {acceso?.rol === 'admin' && (
-        <div className="relative mx-auto max-w-[1240px] px-4 pb-12 md:px-8">
-          <button
-            type="button"
-            data-parte
-            onClick={() => setParte('resumen')}
-            className="flex min-h-[88px] w-full items-center justify-between rounded-[24px] border border-white/15 bg-[linear-gradient(120deg,#0c2a4a,#061221)] px-5 text-left text-white shadow-[0_24px_44px_-26px_rgb(0_0_0/0.8)] transition-transform active:scale-[0.99] md:min-h-[104px] md:px-7"
-          >
-            <span>
-              <span className="block text-[13px] font-extrabold tracking-[0.18em] text-sky-soft uppercase">Resumen</span>
-              <span className="block text-[20px] font-black tracking-[-0.03em] md:text-[24px]">Ganancia y PDF</span>
-            </span>
-            <span className="text-[15px] font-bold text-sky-soft">{listas === 5 ? 'Listo' : `Faltan ${5 - listas}`} ›</span>
-          </button>
-        </div>
-      )}
 
       {parte === 'resumen' && <Resumen key={listo} fecha={fecha} onCerrar={() => setParte(null)} />}
       {parte === 'mesas' && (
