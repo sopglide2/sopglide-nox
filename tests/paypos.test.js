@@ -45,3 +45,19 @@ test('la caja de Nox cuadra con la rendición total de PayPos', () => {
 test('datos raros no rompen', () => {
   assert.deepEqual(montosDeCierre({}), { efectivo: 0, tarjeta: 0, qr: 0, cover: 0, coverQr: 0, guardarropia: 0 })
 })
+
+test('PayPos llena la caja pero respeta lo corregido a mano', async () => {
+  const { mezclarConPaypos } = await import('../src/lib/caja/paypos.js')
+  const s = sumarCierres([{ detalle: caja2 }]) // efectivo 200, sin cover ni guardarropía
+  // cover escrito a mano y PayPos trae 0 → se queda; tarjeta corregida → se queda
+  const m = mezclarConPaypos({ cover: '5600', guardarropia: '465', tarjeta: '999' }, ['tarjeta'], s)
+  assert.equal(m.efectivo, '200')
+  assert.equal(m.cover, '5600')
+  assert.equal(m.guardarropia, '465')
+  assert.equal(m.tarjeta, '999')
+  assert.equal(m.coverQr, undefined)
+  // si PayPos sí trae cover, entra
+  const m2 = mezclarConPaypos({}, [], sumarCierres([{ detalle: caja1 }]))
+  assert.equal(m2.cover, '500')
+  assert.equal(m2.coverQr, '100')
+})

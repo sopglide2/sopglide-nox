@@ -42,3 +42,23 @@ export const montosParaCaja = (s) => ({
   guardarropia: String(Math.round(s.guardarropia)),
   coverQr: String(Math.round(s.coverQr)),
 })
+
+// Cover y guardarropía a veces se anotan fuera de PayPos: si PayPos trae 0, se deja lo escrito.
+const SOLO_SI_HAY = new Set(['cover', 'guardarropia'])
+
+/**
+ * Junta lo de PayPos con lo que ya estaba. Un monto corregido a mano
+ * (en `manuales`) no se pisa. Devuelve los montos nuevos.
+ */
+export function mezclarConPaypos(montos = {}, manuales = [], suma) {
+  if (!suma) return montos
+  const dePaypos = montosParaCaja(suma)
+  const out = { ...montos }
+  for (const [id, v] of Object.entries(dePaypos)) {
+    const campo = id === 'coverQr' ? 'cover' : id
+    if (manuales.includes(campo)) continue
+    if (SOLO_SI_HAY.has(campo) && !Number(dePaypos[campo])) continue
+    out[id] = v
+  }
+  return out
+}

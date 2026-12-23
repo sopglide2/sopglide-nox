@@ -4,7 +4,7 @@ import { cn } from '@/lib/cn'
 import { clave as claveFecha, MESES } from '@/lib/fechas'
 import { CAMPOS, calcularCaja } from '@/lib/caja/calculo'
 import { cargarCaja, guardarCaja } from '@/lib/caja/guardado'
-import { sumarCierres, montosParaCaja } from '@/lib/caja/paypos'
+import { sumarCierres, mezclarConPaypos } from '@/lib/caja/paypos'
 import { supabase } from '@/lib/supabase'
 
 const miles = (n) => Math.round(n).toLocaleString('es-BO')
@@ -36,8 +36,8 @@ export default function Caja({ fecha, onCerrar, onEnviado }) {
   const [montos, setMontos] = useState(guardado?.montos ?? {})
   const [enviado, setEnviado] = useState(guardado?.enviado ?? false)
   const [activo, setActivo] = useState(null)
-  const [origen, setOrigen] = useState(guardado?.origen ?? null) // 'paypos' | 'manual'
-  const [cajas, setCajas] = useState(guardado?.cajas ?? 0)
+  const [manuales, setManuales] = useState(guardado?.manuales ?? []) // montos corregidos a mano
+  const [cajas, setCajas] = useState(guardado?.cajas ?? 0) // cajas de PayPos sumadas
 
   // Cierres de PayPos de esta noche: si llegaron, llenan la caja solos.
   // Si alguien corrigió un monto a mano, se respeta lo suyo.
@@ -48,12 +48,14 @@ export default function Caja({ fecha, onCerrar, onEnviado }) {
       const s = sumarCierres(data ?? [])
       if (!s) return
       setCajas(s.cajas)
-      if ((cargarCaja(llave)?.origen ?? null) === 'manual') return
-      const m = montosParaCaja(s)
-      setMontos(m); setOrigen('paypos')
-      const previo = cargarCaja(llave)
-      const igual = JSON.stringify(previo?.montos) === JSON.stringify(m)
-      if (!igual) { setEnviado(false); guardarCaja(llave, { montos: m, enviado: false, origen: 'paypos', cajas: s.cajas }) }
+      const previo = cargarCaja(llave) ?? {}
+      const m = mezclarConPaypos(previo.montos ?? {}, previo.manuales ?? [], s)
+      setMontos(m)
+      if (JSON.stringify(previo.montos) === JSON.stringify(m) && previo.cajas === s.cajas) return
+      const cambio = JSON.stringify(previo.montos) !== JSON.stringify(m)
+      const enviadoAhora = cambio ? false : !!previo.enviado
+      setEnviado(enviadoAhora)
+      guardarCaja(llave, { ...previo, montos: m, enviado: enviadoAhora, cajas: s.cajas })
     })
     return () => { vivo = false }
   }, [llave])
@@ -86,10 +88,11 @@ export default function Caja({ fecha, onCerrar, onEnviado }) {
 
   const poner = (id, v) => {
     const sig = { ...montos, [id]: v.replace(/[^\d]/g, '') }
-    setMontos(sig); setEnviado(false); setOrigen('manual')
-    guardarCaja(llave, { montos: sig, enviado: false, origen: 'manual', cajas })
+    const man = manuales.includes(id) ? manuales : [...manuales, id]
+    setMontos(sig); setEnviado(false); setManuales(man)
+    guardarCaja(llave, { montos: sig, enviado: false, manuales: man, cajas })
   }
-  const enviar = () => { setEnviado(true); guardarCaja(llave, { montos, enviado: true, origen, cajas }); onEnviado?.() }
+  const enviar = () => { setEnviado(true); guardarCaja(llave, { montos, enviado: true, manuales, cajas }); onEnviado?.() }
 
   return (
     <div ref={scope} className="fixed inset-0 z-[60] overflow-y-auto bg-[radial-gradient(70%_55%_at_100%_0%,#93d8fb,transparent_60%),radial-gradient(60%_50%_at_0%_100%,#b9e3f8,transparent_60%),linear-gradient(160deg,#dcf0fb,#c4e4f6)] text-ink md:overflow-hidden" data-lenis-prevent>
@@ -115,8 +118,8 @@ export default function Caja({ fecha, onCerrar, onEnviado }) {
           <button type="button" onClick={onCerrar} className="h-11 pr-3 text-[15px] font-bold text-ocean">‹ {fechaTexto}</button>
           <span className="flex items-center gap-2">
             {cajas > 0 && (
-              <span className={cn('rounded-full px-3 py-1 text-[12px] font-bold', origen === 'paypos' ? 'bg-abyss text-sky-soft' : 'bg-white/60 text-ocean')}>
-                PayPos · {cajas} {cajas === 1 ? 'caja' : 'cajas'}{origen === 'manual' && ' · corregido'}
+              <span className={cn('rounded-full px-3 py-1 text-[12px] font-bold', 'bg-abyss text-sky-soft')}>
+                PayPos · {cajas} {cajas === 1 ? 'caja' : 'cajas'}
               </span>
             )}
             <span className="text-[13px] font-black tracking-[0.18em] text-ocean/70">CAJA</span>
