@@ -7,7 +7,7 @@ import PachaLogo, { SopglideNox } from '@/components/ui/Logo'
 
 const CAMPO = 'h-14 w-full border-b border-white/20 bg-transparent text-[18px] font-semibold text-white placeholder:text-white/35 outline-none transition-colors focus:border-sky'
 
-/** Entrar con correo y clave (las mismas cuentas de PayPos sirven). */
+/** Entrar con correo y clave (cuentas de PayPos agregadas a nox_miembros). */
 export default function Acceso() {
   const scope = useRef(null)
   const { sesion, acceso, cargando, salir } = useAuth()
