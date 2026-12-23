@@ -5,7 +5,8 @@ import { supabase } from '@/lib/supabase'
 // Se guarda al instante en el equipo (funciona sin internet) y se sube a
 // Supabase (tabla nox_datos). Al entrar y al abrir un sábado se baja lo último.
 
-const NO_SUBIR = new Set(['nox-fondo', 'nox-sesion', 'nox-pendientes'])
+const NO_SUBIR = new Set(['nox-fondo', 'nox-sesion', 'nox-sesion-v2', 'nox-pendientes', 'nox-acceso', 'nox-migrado-v2'])
+const ES_DATO = /^nox-[a-z]+(-\d{4}-\d{2}-\d{2})?$/
 const LLAVE_PENDIENTES = 'nox-pendientes'
 const pendientes = new Set(leer(LLAVE_PENDIENTES, []))
 let reloj = null
@@ -40,7 +41,9 @@ export async function subir() {
   if (!data.session) return
   subiendo = true
   const llaves = [...pendientes]
-  const filas = llaves.map((llave) => ({ llave, datos: leer(llave) }))
+  const filas = llaves.map((llave) => ({ llave, datos: leer(llave) })).filter((f) => f.datos != null)
+  for (const k of llaves) if (leer(k) == null) pendientes.delete(k) // nada que subir
+  if (!filas.length) { subiendo = false; recordarPendientes(); return }
   const { error } = await supabase.from('nox_datos').upsert(filas)
   subiendo = false
   if (error) { programar(6000); return }
@@ -63,6 +66,20 @@ export async function bajar(fecha) {
     localStorage.setItem(f.llave, JSON.stringify(f.datos))
   }
   return true
+}
+
+/**
+ * Una sola vez por equipo, al entrar a la base nueva (jarvis-mesas): todo lo que
+ * este equipo tenga guardado queda para subir, así no se pierde nada de antes.
+ */
+export function prepararMudanza() {
+  if (localStorage.getItem('nox-migrado-v2')) return
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i)
+    if (k && ES_DATO.test(k) && !NO_SUBIR.has(k)) pendientes.add(k)
+  }
+  recordarPendientes()
+  localStorage.setItem('nox-migrado-v2', '1')
 }
 
 if (typeof window !== 'undefined') {
