@@ -107,10 +107,10 @@ export default function Atardecer({ partes, activa, retraso = 0, onAbrir, childr
     const est = scope.current.querySelectorAll('[data-est]')
     if (prefersReducedMotion()) { gsap.set(velo, { autoAlpha: 0 }); return }
     gsap.timeline()
-      .to(velo, { clipPath: `circle(0px at ${x}px ${y}px)`, duration: 0.5, ease: 'power3.inOut' })
+      .to(velo, { clipPath: `circle(0px at ${x}px ${y}px)`, duration: 0.9, ease: 'power2.inOut' })
       .set(velo, { autoAlpha: 0 })
-      .to(est, { opacity: 1, duration: 0.4 }, 0.25)
-      .to(sol.current, { a: meta, duration: 0.8, ease: 'expo.inOut', onUpdate: ponerSol }, 0.25)
+      .to(est, { opacity: 1, duration: 0.6 }, 0.6)
+      .to(sol.current, { a: meta, duration: 1.6, ease: 'power2.inOut', onUpdate: ponerSol }, 0.6)
   }, [activa]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Tocar una parte: el sol se desliza hasta ella, un anillo sale del punto
@@ -128,11 +128,11 @@ export default function Atardecer({ partes, activa, retraso = 0, onAbrir, childr
     const otros = [...scope.current.querySelectorAll('[data-est]')].filter((b) => b !== boton)
     const lejos = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))
     gsap.timeline({ onComplete: () => onAbrir(p.id) })
-      .to(sol.current, { a: g.angulos[i], duration: 0.45, ease: 'expo.inOut', onUpdate: ponerSol })
-      .to(otros, { opacity: 0.3, duration: 0.25 }, 0)
-      .fromTo(anillo, { left: x, top: y, scale: 0.3, autoAlpha: 0.9 }, { scale: 3, autoAlpha: 0, duration: 0.6, ease: 'expo.out' }, 0.3)
-      .set(velo, { autoAlpha: 1, background: p.id === 'producto' ? '#0b2c4c' : '#dcf0fb', clipPath: `circle(0px at ${x}px ${y}px)` }, 0.35)
-      .to(velo, { clipPath: `circle(${lejos}px at ${x}px ${y}px)`, duration: 0.55, ease: 'power3.inOut' }, 0.35)
+      .to(sol.current, { a: g.angulos[i], duration: 1.1, ease: 'power2.inOut', onUpdate: ponerSol })
+      .to(otros, { opacity: 0.3, duration: 0.6 }, 0)
+      .fromTo(anillo, { left: x, top: y, scale: 0.3, autoAlpha: 0.9 }, { scale: 3.2, autoAlpha: 0, duration: 1.2, ease: 'power2.out' }, 0.9)
+      .set(velo, { autoAlpha: 1, background: p.id === 'producto' ? '#0b2c4c' : '#dcf0fb', clipPath: `circle(0px at ${x}px ${y}px)` }, 1.0)
+      .to(velo, { clipPath: `circle(${lejos}px at ${x}px ${y}px)`, duration: 1.0, ease: 'power2.inOut' }, 1.0)
   }
 
   return (
