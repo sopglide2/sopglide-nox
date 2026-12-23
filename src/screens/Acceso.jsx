@@ -13,7 +13,7 @@ const APRETADO = 'active:shadow-[inset_5px_5px_11px_#bcd2e1,inset_-5px_-5px_11px
 
 const MENSAJES = [
   [/invalid login/i, 'Correo o clave incorrectos'],
-  [/already registered|already exists/i, 'Ese correo ya tiene cuenta'],
+  [/already registered|already exists/i, 'Ya tiene cuenta. Entra con tu clave'],
   [/signups? not allowed|disabled/i, 'Crear cuentas está cerrado'],
   [/password.*(6|short|weak)/i, 'La clave necesita 6 o más'],
   [/email.*(invalid|valid)/i, 'Revisa el correo'],
@@ -118,7 +118,13 @@ export default function Acceso({ entrando = false, onListo }) {
       ? await supabase.auth.signUp({ email, password: clave, options: { data: { nombre: nombre.trim() }, emailRedirectTo: location.origin + import.meta.env.BASE_URL } })
       : await supabase.auth.signInWithPassword({ email, password: clave })
     setOcupado(false)
+    if (r.error && crear && /already/i.test(r.error.message)) { setModo('entrar'); setClave(''); setMsg(traducir(r.error.message)); return }
     if (r.error) { setMsg(traducir(r.error.message)); temblar(); return }
+    // Correo que ya tiene cuenta (p. ej. de PayPos): Supabase puede responder sin error
+    // pero sin identidades. Se pasa a Entrar con el aviso.
+    if (crear && r.data.user && r.data.user.identities?.length === 0) {
+      setModo('entrar'); setClave(''); setMsg('Ya tiene cuenta. Entra con tu clave'); return
+    }
     if (crear && !r.data.session) setRevisarCorreo(true) // Supabase pide confirmar el correo
   }
 
