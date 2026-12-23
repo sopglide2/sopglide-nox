@@ -115,7 +115,7 @@ export default function Acceso({ entrando = false, onListo }) {
     setOcupado(true); setMsg('')
     const email = correo.trim()
     const r = crear
-      ? await supabase.auth.signUp({ email, password: clave, options: { data: { nombre: nombre.trim() } } })
+      ? await supabase.auth.signUp({ email, password: clave, options: { data: { nombre: nombre.trim() }, emailRedirectTo: location.origin + import.meta.env.BASE_URL } })
       : await supabase.auth.signInWithPassword({ email, password: clave })
     setOcupado(false)
     if (r.error) { setMsg(traducir(r.error.message)); temblar(); return }
