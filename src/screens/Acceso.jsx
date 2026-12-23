@@ -46,7 +46,7 @@ export default function Acceso({ entrando = false, onListo }) {
   const vista = recuperando && sesion ? 'nueva' : sesion && !entrando ? 'espera' : revisarCorreo || enviado ? 'correo' : olvido ? 'olvido' : 'form'
 
   const TEXTOS = {
-    nueva: ['Clave nueva', 'También cambia tu clave de PayPos.'],
+    nueva: ['Clave nueva', 'También cambia tu clave de Jarvis.'],
     espera: ['En espera', 'El dueño debe aprobar tu cuenta.'],
     correo: ['Revisa tu correo', enviado ? 'Abre el enlace y pon tu clave nueva.' : 'Confirma y vuelve a entrar.'],
     olvido: ['Olvidé mi clave', 'Te mandamos un enlace al correo.'],
@@ -154,7 +154,7 @@ export default function Acceso({ entrando = false, onListo }) {
     setOcupado(false)
     if (r.error && crear && /already/i.test(r.error.message)) { setModo('entrar'); setClave(''); setMsg(traducir(r.error.message)); return }
     if (r.error) { setMsg(traducir(r.error.message)); temblar(); return }
-    // Correo que ya tiene cuenta (p. ej. de PayPos): Supabase puede responder sin error
+    // Correo que ya tiene cuenta (p. ej. de Jarvis): Supabase puede responder sin error
     // pero sin identidades. Se pasa a Entrar con el aviso.
     if (crear && r.data.user && r.data.user.identities?.length === 0) {
       setModo('entrar'); setClave(''); setMsg('Ya tiene cuenta. Entra con tu clave'); return
